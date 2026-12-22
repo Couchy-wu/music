@@ -16,6 +16,16 @@
 
 合集说明与校验：[deliverables/README_forms.md](deliverables/README_forms.md) · 封面和校验和：[deliverables/forms](deliverables/forms)
 
+## C++ 库（RK3588 / Android NDK r26d）
+
+将「音频 → 玻璃球 / 频谱柱」两个场景的渲染流程移植为纯 C++17 共享库，零第三方运行时，输出 1080p RGBA 帧给 MediaCodec：
+
+- 源码、C ABI、宿主 CLI 与 NDK 构建：[cpp/README.md](cpp/README.md)
+- 公开头文件：[cpp/include/musicviz/musicviz.h](cpp/include/musicviz/musicviz.h)
+- RK3588 接入与 JNI 示例：[cpp/docs/rk3588.md](cpp/docs/rk3588.md)
+
+已在 NDK r26d 下交叉编译出 arm64-v8a `libmusicviz.so` 并通过宿主 40 秒成片校验；尚未在 RK3588 真机实测。
+
 ## 第三轮：更汹涌的海浪 + 中心玻璃球
 
 - 海浪版：[ocean_wave_40s_1080p.mp4](deliverables/ocean_wave_40s_1080p.mp4)（14 层浪线、交叉涌浪、节拍飞沫、镜头推进）
