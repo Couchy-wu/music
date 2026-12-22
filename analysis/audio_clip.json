@@ -1,0 +1,17 @@
+{
+  "source_master": "work/climax.wav",
+  "clip_seconds": 40.0,
+  "sample_rate": 48000,
+  "channels": 2,
+  "frames": 1920000,
+  "wav": {
+    "path": "deliverables/climax_40s.wav",
+    "bytes": 7680078,
+    "encoding": "PCM s16le"
+  },
+  "mp3": {
+    "path": "deliverables/climax_40s.mp3",
+    "bytes": 1602416,
+    "encoding": "MP3 CBR 320 kb/s"
+  }
+}

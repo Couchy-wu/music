@@ -1,0 +1,10 @@
+.venv/
+work/
+previews/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+.ptc-repl-*.js
+analysis/features_test.npz
+analysis/loudnorm_*.txt

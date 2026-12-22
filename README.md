@@ -1,0 +1,67 @@
+# 极乐净土 · 音频频谱视觉化项目
+
+把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
+
+## 第四轮新增：七个方向，七支成片
+
+按「每个方向都做一个」完成，统一 1920×1080 / 30 fps / 40 s / H.264 High@L4.2 / AAC 320 kb/s：
+
+- [粒子黑洞 / 吸积盘](deliverables/forms/particle_blackhole_40s_1080p.mp4)
+- [3D FFT 地形](deliverables/forms/fft_terrain_40s_1080p.mp4)
+- [流体铬 / 铁磁流体球](deliverables/forms/liquid_chrome_40s_1080p.mp4)
+- [MilkDrop 式分形隧道](deliverables/forms/milkdrop_tunnel_40s_1080p.mp4)
+- [体积墨烟](deliverables/forms/ink_smoke_40s_1080p.mp4)
+- [碎晶玻璃](deliverables/forms/crystal_shatter_40s_1080p.mp4)
+- [Voxel 音频星球](deliverables/forms/voxel_planet_40s_1080p.mp4)
+
+合集说明与校验：[deliverables/README_forms.md](deliverables/README_forms.md) · 封面和校验和：[deliverables/forms](deliverables/forms)
+
+## 第三轮：更汹涌的海浪 + 中心玻璃球
+
+- 海浪版：[ocean_wave_40s_1080p.mp4](deliverables/ocean_wave_40s_1080p.mp4)（14 层浪线、交叉涌浪、节拍飞沫、镜头推进）
+- 中心玻璃球版：[glass_orb_40s_1080p.mp4](deliverables/glass_orb_40s_1080p.mp4)（焦散等离子球体 + 128 柱径向频谱）
+- 频谱柱状图版：[spectrum_bars_40s_1080p.mp4](deliverables/spectrum_bars_40s_1080p.mp4)（96 根对数频率柱）
+- 独立音频：[climax_40s.wav](deliverables/climax_40s.wav)（48 kHz / 16-bit 立体声）· [climax_40s.mp3](deliverables/climax_40s.mp3)（320 kb/s）
+- 封面：[海浪版](deliverables/poster_ocean.png) · [玻璃球版](deliverables/poster_glass_orb.png) · [频谱版](deliverables/poster_spectrum.png)
+- [最新版制作与校验说明](deliverables/README_v3.md)
+- [其他高冲击视觉形式调研](deliverables/视觉形式调研.md)
+
+三条视频均为 1920×1080 / 30 fps / 40.000 s / H.264 High@L4.2 / yuv420p / BT.709，AAC-LC 48 kHz 立体声 320 kb/s。视频画面不含「极乐净土 / 極楽浄土 / 極」等歌曲主题元素，只保留中性深色背景与纯音频视觉。
+
+## 已有版本（保留）
+
+- 第二轮分离版记录（海浪、频谱、独立音频）：[deliverables/README_split.md](deliverables/README_split.md)（其中海浪的校验值已被第三轮新版取代）
+- 第一版合并成片：[gokuraku_jodo_abyssal_bloom_40s_1080p.mp4](deliverables/gokuraku_jodo_abyssal_bloom_40s_1080p.mp4) · [说明](deliverables/README.md) · [封面](deliverables/poster_abyssal_bloom.png)
+- 高潮选段图：[deliverables/climax_selection.png](deliverables/climax_selection.png)
+
+## 复现
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install numpy scipy librosa soundfile mutagen matplotlib \
+  opencv-python-headless Pillow imageio-ffmpeg av
+
+# 如需从原始 MP3 重做选段 / 音频 / 特征：
+# .venv/bin/python src/select_climax.py
+# .venv/bin/python src/prepare_assets.py
+# .venv/bin/python src/export_audio.py
+
+.venv/bin/python src/render_solo.py --scene ocean --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene spectrum --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene glass --render --workers 4 --crf 16 --preset slow
+
+# 第四轮七个方向
+.venv/bin/python src/render_solo.py --scene blackhole --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene terrain --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene chrome --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene tunnel --render --workers 4 --crf 19 --preset slow
+.venv/bin/python src/render_solo.py --scene crystal --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene voxel --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene ink --render --workers 1 --crf 16 --preset slow
+
+.venv/bin/python src/verify.py deliverables/ocean_wave_40s_1080p.mp4 analysis/verification_ocean.json
+.venv/bin/python src/verify.py deliverables/spectrum_bars_40s_1080p.mp4 analysis/verification_spectrum.json
+.venv/bin/python src/verify.py deliverables/glass_orb_40s_1080p.mp4 analysis/verification_glass.json
+```
+
+完整方法论、素材来源和检查项见 [deliverables/README_forms.md](deliverables/README_forms.md) 与 [deliverables/README_v3.md](deliverables/README_v3.md)。

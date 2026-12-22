@@ -1,0 +1,31 @@
+{
+  "deliverables/climax_40s.wav": {
+    "bytes": 7680078,
+    "codec": "pcm_s16le",
+    "sr": 48000,
+    "channels": 2,
+    "duration": 40.0,
+    "metadata": {
+      "encoder": "Lavf63.1.100"
+    },
+    "integrated_lufs": -14.01,
+    "true_peak_dbtp": -3.73,
+    "lra_lu": 0.8
+  },
+  "deliverables/climax_40s.mp3": {
+    "bytes": 1602416,
+    "codec": "mp3float",
+    "sr": 48000,
+    "channels": 2,
+    "duration": 40.0,
+    "metadata": {
+      "title": "Climax Cut (40s)",
+      "artist": "GARNiDELiA",
+      "comment": "40-second climax excerpt; 48 kHz stereo; mastered to -14 LUFS.",
+      "encoder": "Lavf63.1.100"
+    },
+    "integrated_lufs": -14.01,
+    "true_peak_dbtp": -3.63,
+    "lra_lu": 0.8
+  }
+}

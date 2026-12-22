@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Render the song-neutral Ocean, Spectrum and Glass Orb scenes (stills or MP4)."""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import multiprocessing as mp
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import imageio_ffmpeg
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from solo_renderer import OceanScene, SpectrumScene, save_still
+from glass_renderer import GlassSphereScene
+from tidal_renderer import DURATION, FPS, H, N_FRAMES, W
+
+
+_SCENE = None
+
+
+def _make_scene(name: str):
+    if name == "ocean":
+        return OceanScene()
+    if name == "spectrum":
+        return SpectrumScene()
+    if name == "glass":
+        return GlassSphereScene()
+    if name == "crystal":
+        from crystal_scene import CrystalShatterScene
+        return CrystalShatterScene()
+    if name == "terrain":
+        from terrain_scene import TerrainScene
+        return TerrainScene()
+    if name == "blackhole":
+        from blackhole_scene import BlackHoleScene
+        return BlackHoleScene()
+    if name == "chrome":
+        from chrome_scene import LiquidChromeScene
+        return LiquidChromeScene()
+    if name == "tunnel":
+        from tunnel_scene import FeedbackTunnelScene
+        return FeedbackTunnelScene()
+    if name == "ink":
+        from ink_scene import InkSmokeScene
+        return InkSmokeScene()
+    if name == "voxel":
+        from voxel_scene import VoxelPlanetScene
+        return VoxelPlanetScene()
+    raise ValueError(name)
+
+
+def _init_worker(name: str) -> None:
+    global _SCENE
+    cv2.setNumThreads(1)
+    _SCENE = _make_scene(name)
+
+
+def _worker_render(f: int) -> bytes:
+    return cv2.cvtColor(_SCENE.frame(f), cv2.COLOR_BGR2RGB).tobytes()
+
+
+DEFAULTS = {
+    "ocean": "deliverables/ocean_wave_40s_1080p.mp4",
+    "spectrum": "deliverables/spectrum_bars_40s_1080p.mp4",
+    "glass": "deliverables/glass_orb_40s_1080p.mp4",
+    "crystal": "deliverables/forms/crystal_shatter_40s_1080p.mp4",
+    "terrain": "deliverables/forms/fft_terrain_40s_1080p.mp4",
+    "blackhole": "deliverables/forms/particle_blackhole_40s_1080p.mp4",
+    "chrome": "deliverables/forms/liquid_chrome_40s_1080p.mp4",
+    "tunnel": "deliverables/forms/milkdrop_tunnel_40s_1080p.mp4",
+    "ink": "deliverables/forms/ink_smoke_40s_1080p.mp4",
+    "voxel": "deliverables/forms/voxel_planet_40s_1080p.mp4",
+}
+
+META = {
+    "ocean": [
+        "-metadata", "title=OCEAN — Tidal Wave Field (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Clean Scenes",
+        "-metadata", "comment=Standalone audio-reactive wave field. No song-branded on-screen elements.",
+    ],
+    "spectrum": [
+        "-metadata", "title=SPECTRUM — 96-Band Frequency Analyser (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Clean Scenes",
+        "-metadata", "comment=Standalone audio-reactive spectrum columns. No song-branded on-screen elements.",
+    ],
+    "glass": [
+        "-metadata", "title=GLASS ORB — Audio-Reactive Sphere (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Clean Scenes",
+        "-metadata", "comment=Standalone audio-reactive glass sphere. No song-branded on-screen elements.",
+    ],
+    "crystal": [
+        "-metadata", "title=CRYSTAL SHATTER — Beat-Reactive Facets (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Faceted crystal heart that fractures and reassembles with the beat.",
+    ],
+    "terrain": [
+        "-metadata", "title=FFT TERRAIN — Neon Mountain Flight (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Audio-reactive 3D FFT landscape flight.",
+    ],
+    "blackhole": [
+        "-metadata", "title=PARTICLE BLACK HOLE — Accretion Vortex (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Audio-reactive particle accretion disk and event horizon.",
+    ],
+    "chrome": [
+        "-metadata", "title=LIQUID CHROME — Ferrofluid Orb (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Audio-reactive liquid metal orb with spectrum-driven spikes.",
+    ],
+    "tunnel": [
+        "-metadata", "title=MILKDROP TUNNEL — Kaleidoscopic Audio Feedback (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Original procedural feedback-tunnel visualiser inspired by MilkDrop-style workflows.",
+    ],
+    "ink": [
+        "-metadata", "title=INK & SMOKE — Chromatic Curl Flow (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Audio-reactive luminous ink and smoke fluid.",
+    ],
+    "voxel": [
+        "-metadata", "title=VOXEL PLANET — Music-Reactive Block World (40s)",
+        "-metadata", "artist=GARNiDELiA",
+        "-metadata", "album=Tidal Frequency Study — Other Forms",
+        "-metadata", "comment=Procedural voxel planet whose terrain and lights react to the music.",
+    ],
+}
+
+
+def render_stills(scene, times, outdir):
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    for t in times:
+        f = int(round(t * FPS))
+        t0 = time.time()
+        frame = scene.frame(f)
+        path = out / f"frame_{t:05.2f}s.png"
+        save_still(frame, path)
+        print(f"[still] {t:5.2f}s frame {f:4d} {time.time() - t0:.2f}s → {path}", flush=True)
+
+
+def encode(scene_name: str, scene, out_path: str, workers: int, crf: int, preset: str, limit: int | None):
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    nframes = N_FRAMES if limit is None else max(1, min(N_FRAMES, limit))
+    duration = nframes / FPS
+    log_path = Path("work") / f"ffmpeg_{scene_name}.log"
+    cmd = [
+        ffmpeg, "-hide_banner", "-y", "-loglevel", "warning",
+        "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
+        "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+        "-i", "work/climax.wav",
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-vf", (
+            "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,"
+            "format=yuv420p,"
+            "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+        ),
+        "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+        "-profile:v", "high", "-level:v", "4.2",
+        "-x264-params", "keyint=60:min-keyint=30:scenecut=0:aq-mode=3",
+        "-threads", "4",
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+        "-color_range", "tv",
+        "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2",
+        "-t", f"{duration:.3f}", "-movflags", "+faststart",
+        *META[scene_name], str(out),
+    ]
+    print(f"[encode] {scene_name} → {out} | {nframes} frames | {workers} worker(s)", flush=True)
+    start = time.time()
+    pool = None
+    with open(log_path, "w", encoding="utf-8") as log:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=log, stdout=subprocess.DEVNULL)
+        try:
+            def emit(f, rgb):
+                proc.stdin.write(rgb)
+                if f % 30 == 0 or f == nframes - 1:
+                    now = time.time()
+                    rate = (f + 1) / max(now - start, 1e-6)
+                    eta = (nframes - f - 1) / max(rate, 1e-6)
+                    print(
+                        f"[render] {scene_name} {f + 1:4d}/{nframes} {100.0 * (f + 1) / nframes:5.1f}% "
+                        f"{rate:4.2f} fps elapsed {now - start:5.1f}s eta {eta:5.1f}s", flush=True,
+                    )
+
+            if workers > 1:
+                ctx = mp.get_context("spawn")
+                pool = concurrent.futures.ProcessPoolExecutor(
+                    max_workers=workers, mp_context=ctx,
+                    initializer=_init_worker, initargs=(scene_name,),
+                )
+                for f, rgb in enumerate(pool.map(_worker_render, range(nframes), chunksize=2)):
+                    emit(f, rgb)
+            else:
+                local = scene or _make_scene(scene_name)
+                for f in range(nframes):
+                    emit(f, cv2.cvtColor(local.frame(f), cv2.COLOR_BGR2RGB).tobytes())
+        except BrokenPipeError:
+            print("[render] ffmpeg closed the pipe; reading its log…", file=sys.stderr)
+        finally:
+            if pool is not None:
+                pool.shutdown(wait=False, cancel_futures=True)
+            if proc.stdin:
+                try:
+                    proc.stdin.close()
+                except BrokenPipeError:
+                    pass
+            code = proc.wait()
+        if code != 0:
+            print("[render] ffmpeg failed:", file=sys.stderr)
+            print(log_path.read_text(errors="replace")[-4000:], file=sys.stderr)
+            raise SystemExit(code)
+    print(f"[encode] {scene_name} done in {time.time() - start:.1f}s → {out} ({out.stat().st_size / 1e6:.1f} MB)", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--scene",
+        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel"],
+        required=True,
+    )
+    parser.add_argument("--stills", nargs="*", type=float, default=None)
+    parser.add_argument("--outdir", default="previews/solo")
+    parser.add_argument("--render", action="store_true")
+    parser.add_argument("--output", default=None)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--crf", type=int, default=16)
+    parser.add_argument("--preset", default="slow")
+    parser.add_argument("--limit", type=int, default=None)
+    args = parser.parse_args()
+    if not args.stills and not args.render:
+        parser.error("Choose --stills ... or --render")
+    if args.render and args.scene == "ink" and args.workers > 1:
+        print("[render] ink is a stateful feedback scene; using 1 worker.", flush=True)
+        args.workers = 1
+    scene = _make_scene(args.scene)
+    if args.stills:
+        render_stills(scene, args.stills, args.outdir)
+    if args.render:
+        encode(args.scene, scene, args.output or DEFAULTS[args.scene], args.workers,
+               args.crf, args.preset, args.limit)
+
+
+if __name__ == "__main__":
+    main()

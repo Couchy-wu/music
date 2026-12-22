@@ -1,0 +1,27 @@
+{
+  "before": {
+    "input_i": "-17.16",
+    "input_tp": "-6.89",
+    "input_lra": "0.80",
+    "input_thresh": "-27.20",
+    "output_i": "-14.10",
+    "output_tp": "-4.11",
+    "output_lra": "0.60",
+    "output_thresh": "-24.12",
+    "normalization_type": "dynamic",
+    "target_offset": "0.10"
+  },
+  "after": {
+    "input_i": "-14.01",
+    "input_tp": "-3.73",
+    "input_lra": "0.80",
+    "input_thresh": "-24.04",
+    "output_i": "-14.10",
+    "output_tp": "-4.10",
+    "output_lra": "0.60",
+    "output_thresh": "-24.12",
+    "normalization_type": "dynamic",
+    "target_offset": "0.10"
+  },
+  "gain_db": 3.16
+}
