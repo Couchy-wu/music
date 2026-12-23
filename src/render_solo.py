@@ -59,6 +59,10 @@ def _make_scene(name: str):
         from led_spectrum_scene import LedSpectrumScene
         return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
                                 monochrome=True)
+    if name == "led_bw_lively":
+        from led_spectrum_scene import LedSpectrumScene
+        return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
+                                monochrome=True, lively_dots=True)
     raise ValueError(name)
 
 
@@ -85,6 +89,7 @@ DEFAULTS = {
     "voxel": "deliverables/forms/voxel_planet_40s_1080p.mp4",
     "led": "deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4",
     "led_bw": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4",
+    "led_bw_lively": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4",
 }
 
 META = {
@@ -159,6 +164,12 @@ META = {
         "-metadata", "artist=周杰伦",
         "-metadata", "album=Qinghuaci — LED Spectrum Study",
         "-metadata", "comment=High-contrast monochrome LED spectrum for black-and-white projection.",
+    ],
+    "led_bw_lively": [
+        "-metadata", "title=QINGHUACI — LED Spectrum (Lively Monochrome, 40s)",
+        "-metadata", "artist=周杰伦",
+        "-metadata", "album=Qinghuaci — LED Spectrum Study",
+        "-metadata", "comment=Monochrome LED spectrum with animated firefly-like sparkles above the bars.",
     ],
 }
 
@@ -255,7 +266,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--scene",
-        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led", "led_bw"],
+        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led", "led_bw", "led_bw_lively"],
         required=True,
     )
     parser.add_argument("--stills", nargs="*", type=float, default=None)
@@ -276,11 +287,11 @@ def main():
     if args.render and args.scene == "ink" and args.workers > 1:
         print("[render] ink is a stateful feedback scene; using 1 worker.", flush=True)
         args.workers = 1
-    if args.scene in ("led", "led_bw") and not args.features:
+    if args.scene in ("led", "led_bw", "led_bw_lively") and not args.features:
         args.features = "work/qinghuaci_features.npz"
     if args.features:
         os.environ["MUSICVIZ_FEATURES_PATH"] = str(Path(args.features).resolve())
-    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw") else "work/climax.wav")
+    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw", "led_bw_lively") else "work/climax.wav")
     scene = _make_scene(args.scene)
     if args.stills:
         render_stills(scene, args.stills, args.outdir)

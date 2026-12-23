@@ -7,14 +7,18 @@
 
 > **2026-12-23 修订**：柱子从 160 条加细到 **256 条**（柱宽约 5.2 px），并新增专门为 **黑白投影** 优化的 `led_bw` 场景：高度由灰度渐变表达、无彩虹配色依赖、对比度更高。本次只重做了这个 LED 频谱效果，其他场景没有重渲染，C++ 代码没有改动。
 
+> **2026-12-23 追加**：原文件一律保留。另增 `led_bw_lively`（**黑白 · 灵动光点版**）：在 `led_bw` 之上让柱顶的白色峰值点上下浮动、明暗闪烁，并把节拍光点改成带正弦摆动、引力弧线和四芒闪光的萤火粒子，静音拍间也有缓慢的浮尘。原 `led_bw` 的静态白点版、256 条彩色版、参考视频都没有删除或覆盖。
+
 ## 成片
 
 | 文件 | 说明 |
 |---|---|
 | [qinghuaci_led_spectrum_40s_1080p.mp4](qinghuaci_led_spectrum_40s_1080p.mp4) | **彩色版（256 条细柱）**：1920×1080 / 30 fps / 40.000 s / H.264 High@L4.2 / AAC 320 kb/s |
 | [qinghuaci_led_spectrum_bw_40s_1080p.mp4](qinghuaci_led_spectrum_bw_40s_1080p.mp4) | **黑白投影版（256 条细柱）**：同样的时长/规格，纯灰度、无 hue 依赖 |
+| [qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4](qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4) | **黑白 · 灵动光点版**：保留原黑白版，此文件为追加；白点更活跃 |
 | [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 彩色版 12.42 秒（彩虹列模式）封面 |
 | [poster_qinghuaci_led_bw.png](poster_qinghuaci_led_bw.png) | 黑白投影版 12.42 秒封面 |
+| [poster_qinghuaci_led_bw_lively.png](poster_qinghuaci_led_bw_lively.png) | 黑白 · 灵动光点版 12.42 秒封面 |
 | [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
 | [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
@@ -55,9 +59,20 @@
 - 全帧转为严格灰度（R=G=B），背景保持近黑，亮度对比略作提升（`(gray−5)×1.06`），方便黑白投影机输出；
 - 实测：封面像素 `max(R,G,B)−min(R,G,B) = 0`，全画面中位亮度约 2–3/255（黑场），高亮峰值接近 255。
 
+### 灵动光点版（`led_bw_lively`）
+
+在 `led_bw` 原版不变的前提下，额外做了一版更活跃的白色光点：
+
+- **柱顶峰值点**：每一颗白色峰值短线有独立的上下浮动（约 ±2–3 px）和亮度闪烁，偶尔在顶端再冒出一个小亮点（四芒闪光）；
+- **节拍光点**：数量由约 5–17 个/拍增加到约 8–25 个/拍；每颗粒子多了一个正弦横向摆动、1.4–4.2 rad/s 的摆动频率、亮度闪烁和重力弧线，飞行轨迹不再是直线；
+- **拍间浮尘**：每 4 帧从当前较高的柱子随机放出 1–2 个更小更暗的光粒；这样两次拍之间上方也一直有轻微流动，不会显得定格；
+- 亮度仍为严格灰度：全帧 `max(R,G,B)−min(R,G,B) = 0`；背景保持黑场，光点没有压掉频谱主体。
+
+本版只是新增文件，不覆盖 `led`（彩色细柱）和 `led_bw`（原黑白静态白点版）。如果要回到最初的 160 条粗柱版本，它在 git 提交 `f10c818` 的历史里仍可取出。
+
 ## 校验
 
-`analysis/verification_qinghuaci_led.json` 与 `analysis/verification_qinghuaci_led_bw.json`：**两支都 15/15 全部通过**。
+`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json` 与 `analysis/verification_qinghuaci_led_bw_lively.json`：**三支都 15/15 全部通过**。
 
 - 1920×1080、30 fps、1200 帧、40.000 s、PTS 规则
 - H.264 High@L4.2、yuv420p、BT.709
@@ -66,7 +81,7 @@
 - title / artist 元数据存在
 - 与实际合用的 `work/qinghuaci_climax.wav` 比对：两支的音画偏移均为 **0.0 ms**，相关系数均 **0.999913**
 - 全片 `ffmpeg -f null -` 解码无错误
-- 彩色版 28,293,699 B / 5.33 Mb/s；黑白版 20,751,886 B / 3.82 Mb/s
+- 彩色版 28,293,699 B / 5.33 Mb/s；黑白版 20,751,886 B / 3.82 Mb/s；黑白灵动版 21,601,558 B / 3.99 Mb/s
 
 ## 复现
 
@@ -88,6 +103,7 @@
 # 3) 渲染成片：彩色细柱版 + 黑白投影版
 .venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw_lively --render --workers 4 --crf 16 --preset slow
 
 # 4) 校验（verify.py 第 3 个参数是参考的 48 kHz 母带）
 .venv/bin/python src/verify.py \
@@ -96,6 +112,9 @@
 .venv/bin/python src/verify.py \
   deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_lively.json work/qinghuaci_climax.wav
 ```
 
-`render_solo.py` 为 `led` 和 `led_bw` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。
+`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。

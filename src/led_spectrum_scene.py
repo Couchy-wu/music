@@ -32,15 +32,20 @@ class LedSpectrumScene(SoloBase):
     ROI_H = BASE_Y - ROI_Y0
     BAR_GAP = 1.4
 
-    def __init__(self, features_path: str | None = None, monochrome: bool = False):
+    def __init__(self, features_path: str | None = None, monochrome: bool = False,
+                 lively_dots: bool = False):
         self.monochrome = monochrome
+        self.lively_dots = lively_dots
         super().__init__(features_path=features_path)
         self.slot = (self.X1 - self.X0) / self.NBARS
         self.bar_x = self.X0 + (np.arange(self.NBARS, dtype=np.float32) + 0.5) * self.slot
         self._setup_features()
         self._setup_background()
         self._setup_colours()
-        self._setup_sparks()
+        if self.lively_dots:
+            self._setup_lively_sparks()
+        else:
+            self._setup_sparks()
 
     # --------------------------------------------------------------- features
     def _setup_features(self):
@@ -216,6 +221,108 @@ class LedSpectrumScene(SoloBase):
             self.lib._add_mask(frame, mask, 0, W, gain=0.86, white=0.38)
             self.lib._add_glow_mask(frame, mask, 0, W, gain=0.56, sigma=4.5, white=0.12)
 
+    def _setup_lively_sparks(self):
+        """Richer wandering fireflies for the lively monochrome variant.
+
+        Each particle has a small sine sway (gives a firefly-like wander), a
+        brightness twinkle and a gravity arc.  Extra "ambient" particles are
+        emitted between beats so the upper part never feels frozen.
+        """
+        rng = np.random.default_rng(20261224)
+        self.spark_events = []
+        # Extra shape per particle: sway_amp / sway_freq / phase / tw_freq /
+        # tw_phase / gravity.  strengths is per-particle so ambient and beat
+        # emitters can share one draw loop.
+
+        def append(t0, strength_vec, ks, f0, source_scale):
+            n = len(ks)
+            x0 = (self.bar_x[ks].astype(np.float32) +
+                  rng.uniform(-3.0, 3.0, n).astype(np.float32))
+            h0 = (8.0 + (self.MAX_H - 8.0) * self.vis160[ks, f0] *
+                  (0.90 + 0.12 * float(self.energy[f0])) + 9.0 * source_scale)
+            y0 = (self.BASE_Y - h0 - rng.uniform(4.0, 18.0, n)).astype(np.float32)
+            vx = rng.uniform(-44.0, 44.0, n).astype(np.float32)
+            vy = rng.uniform(-175.0, -46.0, n).astype(np.float32)
+            lives = rng.uniform(0.52, 1.38, n).astype(np.float32)
+            delays = rng.uniform(0.0, 0.08, n).astype(np.float32)
+            sizes = rng.integers(1, 4, n).astype(np.int32)
+            sway_amp = rng.uniform(3.0, 15.0, n).astype(np.float32)
+            sway_freq = rng.uniform(1.4, 4.2, n).astype(np.float32)
+            phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            tw_freq = rng.uniform(5.0, 13.0, n).astype(np.float32)
+            tw_phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            gravity = rng.uniform(28.0, 82.0, n).astype(np.float32)
+            self.spark_events.append(
+                (float(t0), strength_vec.astype(np.float32), x0, y0, vx, vy,
+                 lives, delays, sizes, sway_amp, sway_freq, phase, tw_freq,
+                 tw_phase, gravity)
+            )
+
+        for beat, strength in zip(self.beats, self.beat_strength):
+            f0 = int(np.clip(round(float(beat) * FPS), 0, self.n_frames - 1))
+            n = int(round(8 + 17 * float(strength)))
+            ks = rng.integers(0, self.NBARS, n)
+            append(float(beat), np.full(n, float(strength)), ks, f0, float(strength))
+
+        # Quiet between-beat shimmer: 1–2 small emitters every 4 frames,
+        # biased to bars that are currently tall.
+        for fi in range(2, self.n_frames, 4):
+            n = 1 + (1 if float(self.energy[fi]) > 0.62 else 0)
+            weights = self.vis160[:, fi].astype(np.float64) ** 1.4 + 0.025
+            weights /= weights.sum()
+            ks = rng.choice(self.NBARS, size=n, replace=True, p=weights)
+            amps = rng.uniform(0.26, 0.60, n)
+            append(fi / FPS, amps, ks, fi, 0.35)
+
+    def _draw_lively_sparks(self, frame, t):
+        mask = np.zeros((H, W), np.uint8)
+        any_on = False
+        for ev in self.spark_events:
+            (t0, strengths, x0s, y0s, vxs, vys, lives, delays, sizes,
+             sway_amp, sway_freq, phase, tw_freq, tw_phase, gravity) = ev
+            elapsed = t - t0
+            if elapsed <= 0.0 or elapsed > 1.6:
+                continue
+            for j in range(len(x0s)):
+                d = elapsed - float(delays[j])
+                life = float(lives[j])
+                if d <= 0.0 or d >= life:
+                    continue
+                prog = d / life
+                # wandering sway grows in, then relaxes as the particle fades
+                fade_sway = min(1.0, d * 2.5) * (1.0 - 0.35 * prog)
+                sway = float(sway_amp[j]) * math.sin(
+                    float(sway_freq[j]) * d + float(phase[j])) * fade_sway
+                x = float(x0s[j]) + float(vxs[j]) * d + sway
+                y = float(y0s[j]) + float(vys[j]) * d + float(gravity[j]) * d * d
+                dp = max(0.0, d - 0.045)
+                fade_dp = min(1.0, dp * 2.5) * (1.0 - 0.35 * (dp / life))
+                sway_p = float(sway_amp[j]) * math.sin(
+                    float(sway_freq[j]) * dp + float(phase[j])) * fade_dp
+                xp = float(x0s[j]) + float(vxs[j]) * dp + sway_p
+                yp = float(y0s[j]) + float(vys[j]) * dp + float(gravity[j]) * dp * dp
+                tw = 0.58 + 0.42 * math.sin(float(tw_freq[j]) * d + float(tw_phase[j]))
+                alpha = (1.0 - prog) ** 1.35 * float(strengths[j]) * tw
+                if alpha < 0.035 or not (2 <= x < W - 2 and 2 <= y < H - 2):
+                    continue
+                val = int(np.clip(alpha * 255.0, 0, 255))
+                size = int(max(1, round(float(sizes[j]) * (0.62 + 0.38 * (1.0 - prog)))))
+                cv2.line(mask, (int(xp), int(yp)), (int(x), int(y)),
+                         int(val * 0.48), max(1, size - 1), cv2.LINE_AA)
+                cv2.circle(mask, (int(round(x)), int(round(y))), size, val,
+                           -1, cv2.LINE_AA)
+                if tw > 0.80 and float(sizes[j]) >= 2:
+                    # occasional tiny four-point glint
+                    gv = int(val * 0.42)
+                    cv2.line(mask, (int(x) - 3, int(y)), (int(x) + 3, int(y)),
+                             gv, 1, cv2.LINE_AA)
+                    cv2.line(mask, (int(x), int(y) - 3), (int(x), int(y) + 3),
+                             gv, 1, cv2.LINE_AA)
+                any_on = True
+        if any_on:
+            self.lib._add_mask(frame, mask, 0, W, gain=0.90, white=0.46)
+            self.lib._add_glow_mask(frame, mask, 0, W, gain=0.58, sigma=4.5, white=0.15)
+
     # ------------------------------------------------------------------ frame
     def _bar_heights(self, f, pulse):
         return np.minimum(
@@ -277,12 +384,24 @@ class LedSpectrumScene(SoloBase):
             ph = 8.0 + (self.MAX_H - 8.0) * float(self.peaks[k, f])
             if ph <= float(h[k]) + 10.0:
                 continue
-            pty = int(round(self.BASE_Y - ph - 5.0)) - self.ROI_Y0
+            bob = 0.0
+            peak_value = 255
+            if self.lively_dots:
+                # Floating, twinkling peak sparks instead of a static dash.
+                bob = (2.4 * math.sin(2.0 * math.pi * (0.42 * t) + k * 0.37) +
+                       0.7 * math.sin(2.0 * math.pi * (0.81 * t) + k * 0.11))
+                tw = 0.57 + 0.43 * math.sin(2.0 * math.pi * (0.62 * t) + k * 0.63)
+                peak_value = int(round(115 + 140 * tw))
+            pty = int(round(self.BASE_Y - ph - 5.0 + bob)) - self.ROI_Y0
             if not (2 < pty < self.ROI_H - 2):
                 continue
             xa = int(round(self.bar_x[k] - 2.5))
             xb = int(round(self.bar_x[k] + 2.5))
-            cv2.line(peak_mask, (xa, pty), (xb, pty), 255, 2, cv2.LINE_AA)
+            cv2.line(peak_mask, (xa, pty), (xb, pty), peak_value, 2, cv2.LINE_AA)
+            if self.lively_dots and tw > 0.74:
+                xc = int(round(self.bar_x[k]))
+                cv2.circle(peak_mask, (xc, pty - 4), 1,
+                           int(min(255, peak_value * 1.05)), -1, cv2.LINE_AA)
         if peak_mask.any():
             # Tint the cap with the current x/height colour, lifted to white.
             if self.monochrome:
@@ -294,7 +413,14 @@ class LedSpectrumScene(SoloBase):
                 peak_rgb += w[1] * rainbow[None, :, :]
                 peak_rgb += w[2] * self.ice_rows[:, None, :]
             p8 = np.clip(peak_rgb * 0.55 + 255.0 * 0.45, 0, 255).astype(np.uint8)
-            core[peak_mask > 0] = p8[peak_mask > 0]
+            if self.lively_dots:
+                sel = peak_mask > 0
+                factor = (0.50 + 0.50 * peak_mask[sel].astype(np.float32) / 255.0)
+                core[sel] = np.clip(
+                    p8[sel].astype(np.float32) * factor[:, None], 0, 255
+                ).astype(np.uint8)
+            else:
+                core[peak_mask > 0] = p8[peak_mask > 0]
 
         # Full-frame layer localises all glow/blur work cleanly.
         layer = np.zeros((H, W, 3), np.uint8)
@@ -322,7 +448,10 @@ class LedSpectrumScene(SoloBase):
         frame[y0:y0 + glitch.shape[0]] = cv2.add(frame[y0:y0 + glitch.shape[0]],
                                                    (glitch.astype(np.float32) * 0.32).astype(np.uint8))
 
-        self._draw_sparks(frame, t)
+        if self.lively_dots:
+            self._draw_lively_sparks(frame, t)
+        else:
+            self._draw_sparks(frame, t)
         if self.monochrome:
             grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             # A small contrast lift keeps the LED top edges legible on a
