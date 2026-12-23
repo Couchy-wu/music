@@ -1,0 +1,63 @@
+{
+  "file": "/Users/wunengfa/transmp3/deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_dance_30fps.mp4",
+  "size_bytes": 18553370,
+  "sha256": "0693dd9da2835e85151c6c3569e4686557ee512bbdf596bd7f1bfa525a127ebc",
+  "duration_seconds": 40.0,
+  "metadata": {
+    "major_brand": "isom",
+    "minor_version": "512",
+    "compatible_brands": "isomiso2avc1mp41",
+    "title": "City of Stars — Piano Sheet Dance (La La Land)",
+    "artist": "Justin Hurwitz · Piano arrangement RowanMusic",
+    "album": "La La Land — Piano Sheet Dance",
+    "encoder": "Lavf63.1.100",
+    "comment": "Landscape 1080p piano-sheet dance for the 40-second climax; only the current grand-staff line is shown."
+  },
+  "top_level_boxes": [
+    "ftyp",
+    "moov",
+    "free",
+    "mdat"
+  ],
+  "video": {
+    "codec": "h264",
+    "profile": "High",
+    "level": 42,
+    "width": 1920,
+    "height": 1080,
+    "pix_fmt": "yuv420p",
+    "fps": 30.0,
+    "decoded_frames": 1200,
+    "pts_min": 0.0,
+    "pts_max": 39.96666666666667,
+    "max_pts_gap": 0.03333,
+    "min_pts_gap": 0.03333,
+    "bit_rate": 3419691,
+    "color_primaries": 1,
+    "color_trc": 1,
+    "colorspace": 1,
+    "color_range": 1
+  },
+  "audio": {
+    "codec": "aac",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bit_rate": 282055,
+    "stream_duration_seconds": 40.0
+  },
+  "checks": {
+    "video_codec_h264_high_level_42": true,
+    "video_1920x1080": true,
+    "video_yuv420p_bt709": true,
+    "video_30fps": true,
+    "video_1200_frames": true,
+    "video_pts_regular": true,
+    "video_duration_40s": true,
+    "audio_aac_48k_stereo": true,
+    "audio_duration_matches": true,
+    "faststart_moov_before_mdat": true,
+    "metadata_present": true,
+    "decode_no_errors": true
+  },
+  "all_checks_pass": true
+}

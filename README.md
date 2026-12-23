@@ -6,13 +6,13 @@
 
 ## 最新：City of Stars · 五线谱在跳舞（40 秒高潮 · 1080p）
 
-根据 [`music/la_la_land_-_city_of_stars_for_piano.pdf`](music/la_la_land_-_city_of_stars_for_piano.pdf) 的 3 页钢琴谱和 [`music/Lalaland_-_city_of_stars_(mp3.pm).m4a`](<music/Lalaland_-_city_of_stars_(mp3.pm).m4a>) 的 40 秒高潮段（40.031–80.031 秒，107.67 BPM）制作。成片为 **1920×1080 / 30 fps / 1200 帧 / 40.000 s / H.264 High@L4.2 / AAC 320k**；画面**只显示当前播放的一行五线谱**，舞者会在每个拍点向上跳起（约 80–106 px），并带彩色小节高亮和节拍聚光。
+根据 [`music/la_la_land_-_city_of_stars_for_piano.pdf`](music/la_la_land_-_city_of_stars_for_piano.pdf) 的 3 页钢琴谱和 [`music/Lalaland_-_city_of_stars_(mp3.pm).m4a`](<music/Lalaland_-_city_of_stars_(mp3.pm).m4a>) 的 40 秒高潮段（40.031–80.031 秒，107.67 BPM）制作。成片为 **1920×1080 / 30 fps / 1200 帧 / 40.000 s / H.264 High@L4.2 / AAC 320k**；画面**只显示当前播放的一行五线谱**，舞者使用 16 个剪影舞步、每半拍换姿并每拍起跳（约 80–106 px），并带彩色小节高亮和节拍聚光。
 
-- [City of Stars · 40 秒高潮 · 1080p 成片](deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_30fps.mp4)
-- [5.65 秒跳跃峰值封面](deliverables/lalaland/poster_city_of_stars_sheet_dance_1080p_40s.png)
+- [City of Stars · 40 秒高潮 · 1080p 节拍舞蹈版](deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_dance_30fps.mp4)
+- [5.65 秒跳跃峰值封面](deliverables/lalaland/poster_city_of_stars_sheet_dance_40s_dance.png)
 - [选段信息](analysis/climax_selection_lalaland.json) · [制作与校验说明](deliverables/lalaland/README_lalaland.md)
 
-早期 98 秒竖屏版（1080×2336）和 592×1280 同尺寸版仍保存在 [deliverables/lalaland](deliverables/lalaland/README_lalaland.md)。没有复刻抖音界面、账号水印、点赞评论或手机状态栏。
+初版 40 秒单姿态版、早期 98 秒竖屏版（1080×2336）和 592×1280 同尺寸版仍保存在 [deliverables/lalaland](deliverables/lalaland/README_lalaland.md)。没有复刻抖音界面、账号水印、点赞评论或手机状态栏。
 
 ## 歌唱祖国 · LED 频谱（40 秒）
 

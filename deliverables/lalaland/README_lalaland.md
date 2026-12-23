@@ -7,23 +7,24 @@
 [`music/Lalaland_-_city_of_stars_(mp3.pm).m4a`](../../music/Lalaland_-_city_of_stars_%28mp3.pm%29.m4a)（98.36 秒）。
 没有复刻抖音账号名、水印、点赞/评论/分享计数或手机状态栏；录屏原片只作风格参考，没有把它的画面作为成片素材。
 
-## 最新：40 秒高潮 · 1920×1080（当前行 + 跳跃舞者）
+## 最新：40 秒高潮 · 1920×1080（当前行 + 节拍舞蹈）
 
 按后续要求重做的主版：`select_climax.py` 从 m4a 选出的 **40.031–80.031 秒**高潮段，输出 **1920×1080 / 30 fps / 1200 帧 / 40.000 s / H.264 High@L4.2 / AAC 320k**。
 
 - **只显示当前播放的行**：画面中只有当前的一个 grand staff system，居中、约占满宽度；前后行和淡出的残影都不画。换行时当前行淡出、下一行淡入。
-- **舞者会跳动**：每个拍点触发一次约 0.54 秒的抛物线跳跃，跃起高度约 **80–106 px**（随能量变化）；同时有轻微倾身。动画的节拍分析检出 60 个 beat。
+- **舞者会跟着节奏跳舞**：从参考录屏 4.4–8.0 秒抽出的 **16 个连续剪影**，按检测到的拍点做成循环舞步——每半拍换一个姿势，8 拍完成一个循环；每个拍点叠加约 0.54 秒的抛物线上跳（**80–106 px**，随能量变化）和轻微倾身。动画节拍分析检出 60 个 beat。
 - **40 秒高潮**：选段 40.031–80.031 s，107.67 BPM（选段 JSON 记 72 拍）；响度归一后 −14.01 LUFS、true peak −4.75 dBTP、gain −4.34 dB。
 - **当前小节高亮**：沿用 7 色轮换的当前/前两小节色块，但只落在当前这一行。
 
-- [40 秒 1080p 版视频](city_of_stars_sheet_dance_1920x1080_40s_30fps.mp4)
-- [5.65 秒跳跃峰值封面](poster_city_of_stars_sheet_dance_1080p_40s.png)
+- [40 秒 1080p 舞蹈版视频（最新）](city_of_stars_sheet_dance_1920x1080_40s_dance_30fps.mp4)
+- [5.65 秒跳跃峰值封面（舞蹈版）](poster_city_of_stars_sheet_dance_40s_dance.png)
+- [初版 40 秒单姿态版](city_of_stars_sheet_dance_1920x1080_40s_30fps.mp4) · [初版封面](poster_city_of_stars_sheet_dance_1080p_40s.png)
 - [选段 JSON](../../analysis/climax_selection_lalaland.json) · [选段图](../../analysis/climax_selection_lalaland.png)
 - [响度测量](../../analysis/lalaland_loudness.json)
 - [40 秒节拍分析](../../analysis/lalaland_dance_40s_analysis.json)
-- [校验报告](../../analysis/verification_city_of_stars_sheet_dance_40s_1080p.json)
+- [舞蹈版校验报告](../../analysis/verification_city_of_stars_sheet_dance_40s_dance_1080p.json) · [初版校验](../../analysis/verification_city_of_stars_sheet_dance_40s_1080p.json)
 
-验证：**1200 帧 / 30 fps / 40.000 s**，H.264 High@L4.2、1920×1080、yuv420p、BT.709、AAC 48 kHz 立体声、faststart、元数据齐全、全片解码无错误；`all_checks_pass: true`。文件大小 18,464,610 B / 3.40 Mb/s。
+验证：**1200 帧 / 30 fps / 40.000 s**，H.264 High@L4.2、1920×1080、yuv420p、BT.709、AAC 48 kHz 立体声、faststart、元数据齐全、全片解码无错误；`all_checks_pass: true`。舞蹈版文件大小 18,553,370 B / 3.42 Mb/s；初版 18,464,610 B / 3.40 Mb/s。16 个舞姿 alpha 在 `assets/lalaland_dancer_poses/`。
 
 ## 早期 98 秒竖屏版（保留）
 
@@ -122,5 +123,5 @@ FF=$(.venv/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg
   --audio work/lalaland_climax.wav \
   --width 1920 --height 1080 --single-line \
   --render --workers 4 --crf 17 --preset slow \
-  --output deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_30fps.mp4
+  --output deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_dance_30fps.mp4
 ```

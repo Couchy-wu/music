@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PDF_DEFAULT = str(ROOT / "music/la_la_land_-_city_of_stars_for_piano.pdf")
 FEATURES_DEFAULT = str(ROOT / "work/lalaland_dance_features.npz")
 DANCER_MASK_DEFAULT = str(ROOT / "assets/lalaland_dancer_mask.png")
+POSE_DIR_DEFAULT = str(ROOT / "assets/lalaland_dancer_poses")
 AUDIO_DEFAULT = str(ROOT / "music/Lalaland_-_city_of_stars_(mp3.pm).m4a")
 OUT_DEFAULT = str(ROOT / "deliverables/lalaland/city_of_stars_sheet_dance_1080x2336_30fps.mp4")
 
@@ -227,7 +228,8 @@ class SheetDanceScene:
     def __init__(self, pdf_path: str = PDF_DEFAULT,
                  features_path: str = FEATURES_DEFAULT,
                  dancer_mask_path: str = DANCER_MASK_DEFAULT,
-                 width: int = W, height: int = H, single_line: bool = False):
+                 width: int = W, height: int = H, single_line: bool = False,
+                 pose_dir: str | None = POSE_DIR_DEFAULT):
         self.w, self.h = width, height
         self.single_line = single_line
         self.systems = build_systems(pdf_path, self.w)
@@ -274,6 +276,25 @@ class SheetDanceScene:
         self.dancer_alpha = cv2.resize(mask, (dw, dh),
                                        interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
         self.dancer_w, self.dancer_h = dw, dh
+
+        # A 16-pose dancing loop extracted from the reference recording.  It
+        # is used only by the landscape single-line version; the older
+        # portrait trail version keeps the single silhouette above.
+        self.poses: list[np.ndarray] = []
+        if self.single_line and pose_dir and os.path.isdir(pose_dir):
+            scale = self.dancer_h / 98.0
+            for fn in sorted(os.listdir(pose_dir)):
+                if not (fn.startswith("pose_") and fn.endswith(".png")):
+                    continue
+                src = cv2.imread(os.path.join(pose_dir, fn), cv2.IMREAD_GRAYSCALE)
+                if src is None:
+                    continue
+                hh = max(1, int(round(src.shape[0] * scale)))
+                ww = max(1, int(round(src.shape[1] * scale)))
+                self.poses.append(
+                    cv2.resize(src, (ww, hh),
+                               interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0)
+        self.pose_count = len(self.poses)
 
         # Darken edges slightly without a hard border.
         yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32)
@@ -366,10 +387,10 @@ class SheetDanceScene:
         pulse = float(self.pulse[fi])
         e = float(self.energy[fi])
         angle = 3.5 * math.sin(2.0 * math.pi * 0.43 * t + 0.3) + 4.0 * pulse * math.sin(2.1 * t)
+        i = bisect.bisect_right(self.beat_times, t) - 1 if len(self.beat_times) else -1
         if self.single_line and len(self.beat_times):
             # A clear parabolic leap on every beat: the dancer rises off the
             # staff line, peaks mid-beat and lands before the next one.
-            i = bisect.bisect_right(self.beat_times, t) - 1
             jump = 0.0
             jump_phase = 0.0
             if i >= 0:
@@ -384,21 +405,36 @@ class SheetDanceScene:
             bounce = 12.0 * pulse * (0.7 + 0.6 * e)
             # a tiny hover: never completely frozen
             bounce += 3.0 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 0.52 * t))
-        mask = self.dancer_alpha
+
+        if self.poses:
+            # Choreography cut from the reference: 16 poses over 8 beats,
+            # changing on every half-beat and tied to the detected beat clock.
+            if i >= 0:
+                bt0 = float(self.beat_times[i])
+                nxt = (float(self.beat_times[i + 1])
+                       if i + 1 < len(self.beat_times) else bt0 + 0.557)
+                ph = min(1.0, max(0.0, (t - bt0) / max(1e-3, nxt - bt0)))
+                pose_i = int((i + ph) * 2.0) % self.pose_count
+            else:
+                pose_i = 0
+            mask = self.poses[pose_i]
+        else:
+            mask = self.dancer_alpha
+        mh, mw = mask.shape[:2]
         if alpha < 0.999:
             mask = mask * alpha
         # rotate around the bottom centre so the feet stay on the staff line
         if abs(angle) > 0.05:
-            mat = cv2.getRotationMatrix2D((self.dancer_w / 2.0, self.dancer_h - 1.0),
+            mat = cv2.getRotationMatrix2D((mw / 2.0, mh - 1.0),
                                          angle, 1.0)
-            mask = cv2.warpAffine(mask, mat, (self.dancer_w, self.dancer_h),
+            mask = cv2.warpAffine(mask, mat, (mw, mh),
                                   flags=cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         bx = state["x"] + 5.0 * math.sin(2.0 * math.pi * 0.27 * t)
-        by = state["base_y"] - self.dancer_h + 3.0 - bounce
-        x0 = int(round(bx - self.dancer_w / 2.0))
+        by = state["base_y"] - mh + 3.0 - bounce
+        x0 = int(round(bx - mw / 2.0))
         y0 = int(round(by))
-        x1, y1 = x0 + self.dancer_w, y0 + self.dancer_h
+        x1, y1 = x0 + mw, y0 + mh
         sx0, sy0 = max(0, x0), max(0, y0)
         sx1, sy1 = min(self.w, x1), min(self.h, y1)
         if sx1 <= sx0 or sy1 <= sy0:
