@@ -105,6 +105,18 @@ def _make_scene(name: str):
                                 monochrome=True, lively_dots=True, fireflies=True,
                                 bars=256, rhythm_fall=True, walkers=True,
                                 high_density=True)
+    if name == "led_256_dense_v2":
+        from led_spectrum_scene import LedSpectrumScene
+        return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
+                                monochrome=False, lively_dots=True, fireflies=True,
+                                bars=256, rhythm_fall=True, walkers=True,
+                                dense_v2=True)
+    if name == "led_bw_256_dense_v2":
+        from led_spectrum_scene import LedSpectrumScene
+        return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
+                                monochrome=True, lively_dots=True, fireflies=True,
+                                bars=256, rhythm_fall=True, walkers=True,
+                                dense_v2=True)
     raise ValueError(name)
 
 
@@ -140,6 +152,8 @@ DEFAULTS = {
     "led_bw_256_walk": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_walk_40s_1080p.mp4",
     "led_256_dense": "deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_40s_1080p.mp4",
     "led_bw_256_dense": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_40s_1080p.mp4",
+    "led_256_dense_v2": "deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v2_40s_1080p.mp4",
+    "led_bw_256_dense_v2": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_40s_1080p.mp4",
 }
 
 META = {
@@ -269,6 +283,18 @@ META = {
         "-metadata", "album=Qinghuaci — LED Spectrum Study",
         "-metadata", "comment=256-column monochrome LED spectrum with treble-driven spark density and beat-linked random-walk fireflies.",
     ],
+    "led_256_dense_v2": [
+        "-metadata", "title=QINGHUACI — LED Spectrum 256 (20–100 Treble Sparks per Frame, 40s)",
+        "-metadata", "artist=周杰伦",
+        "-metadata", "album=Qinghuaci — LED Spectrum Study",
+        "-metadata", "comment=256-column colour LED spectrum with 20–100 new treble sparks per frame, 0.80 high-energy correlation.",
+    ],
+    "led_bw_256_dense_v2": [
+        "-metadata", "title=QINGHUACI — LED Spectrum 256 (Monochrome, 20–100 Treble Sparks per Frame, 40s)",
+        "-metadata", "artist=周杰伦",
+        "-metadata", "album=Qinghuaci — LED Spectrum Study",
+        "-metadata", "comment=256-column monochrome LED spectrum with 20–100 new treble sparks per frame, 0.80 high-energy correlation.",
+    ],
 }
 
 
@@ -364,7 +390,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--scene",
-        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense"],
+        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense", "led_256_dense_v2", "led_bw_256_dense_v2"],
         required=True,
     )
     parser.add_argument("--stills", nargs="*", type=float, default=None)
@@ -385,11 +411,11 @@ def main():
     if args.render and args.scene == "ink" and args.workers > 1:
         print("[render] ink is a stateful feedback scene; using 1 worker.", flush=True)
         args.workers = 1
-    if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense") and not args.features:
+    if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense", "led_256_dense_v2", "led_bw_256_dense_v2") and not args.features:
         args.features = "work/qinghuaci_features.npz"
     if args.features:
         os.environ["MUSICVIZ_FEATURES_PATH"] = str(Path(args.features).resolve())
-    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense") else "work/climax.wav")
+    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense", "led_256_dense_v2", "led_bw_256_dense_v2") else "work/climax.wav")
     scene = _make_scene(args.scene)
     if args.stills:
         render_stills(scene, args.stills, args.outdir)

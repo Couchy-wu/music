@@ -35,13 +35,15 @@ class LedSpectrumScene(SoloBase):
     def __init__(self, features_path: str | None = None, monochrome: bool = False,
                  lively_dots: bool = False, fireflies: bool = False,
                  bars: int = 256, rhythm_fall: bool = False,
-                 walkers: bool = False, high_density: bool = False):
+                 walkers: bool = False, high_density: bool = False,
+                 dense_v2: bool = False):
         self.monochrome = monochrome
         self.lively_dots = lively_dots
         self.fireflies = fireflies
         self.rhythm_fall = rhythm_fall
         self.walkers = walkers
         self.high_density = high_density
+        self.dense_v2 = dense_v2
         super().__init__(features_path=features_path)
         self.NBARS = int(bars)
         self.BAR_GAP = 0.8 if self.NBARS >= 512 else 1.4
@@ -64,6 +66,8 @@ class LedSpectrumScene(SoloBase):
             self._setup_rhythm_falls()
         if self.walkers:
             self._setup_walkers()
+        if self.dense_v2:
+            self._setup_dense_v2_sparks()
 
     # --------------------------------------------------------------- features
     def _setup_features(self):
@@ -552,6 +556,57 @@ class LedSpectrumScene(SoloBase):
             )
         self.high_spark_counts = counts
 
+    def _setup_dense_v2_sparks(self):
+        """Heavy treble sparkle version: 20–100 new sparks per frame.
+
+        Counts are a loudness/high-frequency driven random process: a linear
+        ramp from 20 to 100 scaled by the normalised high-band envelope, plus
+        calibrated Gaussian jitter.  The draw is bucketed by spawn frame so
+        the much larger number of particles stays cheap to render.
+        """
+        h = self.high.astype(np.float64)
+        noise = np.random.default_rng(17).normal(0.0, 10.5, self.n_frames)
+        counts = np.clip(np.rint(20.0 + 80.0 * h + noise), 20, 100).astype(np.int32)
+        self.dense_v2_counts = counts
+        self.dense_v2_high_corr = float(np.corrcoef(counts, h)[0, 1])
+        self.dense_v2_buckets = [None] * self.n_frames
+        self.dense_v2_maxlife = 0.0
+        rng = np.random.default_rng(20261230)
+        right_start = int(self.NBARS * 0.55)
+        for fi in range(self.n_frames):
+            n = int(counts[fi])
+            pulse = float(self.beat_pulse(fi / FPS))
+            boost = float(np.clip((self.high[fi] - 0.30) / 0.65, 0.0, 1.0))
+            right = rng.random(n) < 0.62
+            ks = rng.integers(right_start, self.NBARS, n)
+            hs = self._bar_heights(fi, pulse)[ks]
+            x_side = (self.bar_x[ks] +
+                      rng.uniform(-self.slot, self.slot, n)).astype(np.float32)
+            y_side = (self.BASE_Y - hs -
+                      rng.uniform(4.0, 105.0, n)).astype(np.float32)
+            x_sky = rng.uniform(24.0, W - 24.0, n).astype(np.float32)
+            y_sky = rng.uniform(24.0, 360.0, n).astype(np.float32)
+            x0 = np.where(right, x_side, x_sky).astype(np.float32)
+            y0 = np.where(right, y_side, y_sky).astype(np.float32)
+            vx = rng.uniform(-32.0, 32.0, n).astype(np.float32)
+            vy = rng.uniform(-95.0, -8.0, n).astype(np.float32)
+            lives = rng.uniform(0.14, 0.48, n).astype(np.float32)
+            delays = rng.uniform(0.0, 0.04, n).astype(np.float32)
+            sizes = rng.integers(1, 4, n).astype(np.int32)
+            sway_amp = rng.uniform(2.0, 14.0, n).astype(np.float32)
+            sway_freq = rng.uniform(1.8, 4.8, n).astype(np.float32)
+            phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            tw_freq = rng.uniform(5.0, 14.0, n).astype(np.float32)
+            tw_phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            gravity = rng.uniform(30.0, 92.0, n).astype(np.float32)
+            strengths = (rng.uniform(0.22, 0.62, n) *
+                         (0.65 + 0.35 * boost)).astype(np.float32)
+            self.dense_v2_buckets[fi] = (
+                strengths, x0, y0, vx, vy, lives, delays, sizes, sway_amp,
+                sway_freq, phase, tw_freq, tw_phase, gravity
+            )
+            self.dense_v2_maxlife = max(self.dense_v2_maxlife, float(lives.max()))
+
     def _draw_walkers(self, frame, t):
         fi = int(round(t * FPS))
         fi = max(0, min(self.n_frames - 1, fi))
@@ -592,6 +647,60 @@ class LedSpectrumScene(SoloBase):
             self.lib._add_mask(frame, mask, 0, W, gain=0.80, white=0.54)
             self.lib._add_glow_mask(frame, mask, 0, W, gain=0.42, sigma=4.8,
                                     white=0.18)
+
+    def _draw_dense_v2_sparks(self, frame, t):
+        fi = int(round(t * FPS))
+        fi = max(0, min(self.n_frames - 1, fi))
+        lookback = int(math.ceil(self.dense_v2_maxlife * FPS)) + 2
+        mask = np.zeros((H, W), np.uint8)
+        any_on = False
+        for f0 in range(max(0, fi - lookback), fi + 1):
+            bucket = self.dense_v2_buckets[f0]
+            if bucket is None:
+                continue
+            age = (fi - f0) / FPS
+            (strengths, x0s, y0s, vxs, vys, lives, delays, sizes,
+             sway_amp, sway_freq, phase, tw_freq, tw_phase, gravity) = bucket
+            for j in range(len(strengths)):
+                d = age - float(delays[j])
+                life = float(lives[j])
+                if d <= 0.0 or d >= life:
+                    continue
+                prog = d / life
+                fade_sway = min(1.0, d * 2.5) * (1.0 - 0.35 * prog)
+                sway = float(sway_amp[j]) * math.sin(
+                    float(sway_freq[j]) * d + float(phase[j])) * fade_sway
+                x = float(x0s[j]) + float(vxs[j]) * d + sway
+                y = float(y0s[j]) + float(vys[j]) * d + float(gravity[j]) * d * d
+                dp = max(0.0, d - 0.045)
+                fade_dp = min(1.0, dp * 2.5) * (1.0 - 0.35 * (dp / life))
+                sway_p = float(sway_amp[j]) * math.sin(
+                    float(sway_freq[j]) * dp + float(phase[j])) * fade_dp
+                xp = float(x0s[j]) + float(vxs[j]) * dp + sway_p
+                yp = float(y0s[j]) + float(vys[j]) * dp + float(gravity[j]) * dp * dp
+                tw = 0.58 + 0.42 * math.sin(
+                    float(tw_freq[j]) * d + float(tw_phase[j]))
+                alpha = (1.0 - prog) ** 1.35 * float(strengths[j]) * tw
+                if alpha < 0.035 or not (2 <= x < W - 2 and 2 <= y < H - 2):
+                    continue
+                val = int(np.clip(alpha * 255.0, 0, 255))
+                size = int(max(1, round(float(sizes[j]) *
+                                        (0.62 + 0.38 * (1.0 - prog)))))
+                cv2.line(mask, (int(xp), int(yp)), (int(x), int(y)),
+                         int(val * 0.45), max(1, size - 1), cv2.LINE_AA)
+                cv2.circle(mask, (int(round(x)), int(round(y))), size,
+                           val, -1, cv2.LINE_AA)
+                if tw > 0.86 and float(sizes[j]) >= 3:
+                    gv = int(val * 0.35)
+                    cv2.line(mask, (int(x) - 2, int(y)),
+                             (int(x) + 2, int(y)), gv, 1, cv2.LINE_AA)
+                    cv2.line(mask, (int(x), int(y) - 2),
+                             (int(x), int(y) + 2), gv, 1, cv2.LINE_AA)
+                any_on = True
+        if any_on:
+            self.lib._add_mask(frame, mask, 0, W, gain=0.64, white=0.50)
+            self.lib._add_glow_mask(frame, mask, 0, W, gain=0.36, sigma=4.2,
+                                    white=0.12)
 
     def _draw_rhythm_falls(self, frame, t):
         fi = int(round(t * FPS))
@@ -854,6 +963,8 @@ class LedSpectrumScene(SoloBase):
             self._draw_rhythm_falls(frame, t)
         if self.walkers:
             self._draw_walkers(frame, t)
+        if self.dense_v2:
+            self._draw_dense_v2_sparks(frame, t)
         if self.monochrome:
             grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             # A small contrast lift keeps the LED top edges legible on a
