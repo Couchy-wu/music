@@ -1,0 +1,139 @@
+{
+  "files": [
+    {
+      "file": "/Users/wunengfa/transmp3/deliverables/lalaland/city_of_stars_sheet_dance_1080x2336_30fps.mp4",
+      "size_bytes": 53146401,
+      "sha256": "f9a23650b3b7f4141d3c16947269fd1bf13a33eebbcfcc8279f27366350c185d",
+      "duration_seconds": 98.366667,
+      "top_level_boxes": [
+        "ftyp",
+        "moov",
+        "free",
+        "mdat"
+      ],
+      "metadata": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "title": "City of Stars — Piano Sheet Dance (La La Land)",
+        "artist": "Justin Hurwitz · Piano arrangement RowanMusic",
+        "album": "La La Land — Piano Sheet Dance",
+        "encoder": "Lavf63.1.100",
+        "comment": "Vertical sheet-music dance made from the supplied piano PDF and m4a audio."
+      },
+      "video": {
+        "codec": "h264",
+        "profile": "High",
+        "width": 1080,
+        "height": 2336,
+        "pix_fmt": "yuv420p",
+        "fps": 30.0,
+        "decoded_frames": 2951,
+        "pts_min": 0.0,
+        "pts_max": 98.33333333333333,
+        "max_pts_gap": 0.03333,
+        "min_pts_gap": 0.03333,
+        "bit_rate": 4121704,
+        "color_primaries": 1,
+        "color_trc": 1,
+        "colorspace": 1,
+        "color_range": 1
+      },
+      "audio": {
+        "codec": "aac",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate": 192018,
+        "stream_duration_seconds": 98.359728
+      },
+      "checks": {
+        "video_codec_is_h264": true,
+        "video_pixel_format_yuv420p": true,
+        "video_frame_rate_30": true,
+        "video_frame_count_2951": true,
+        "video_pts_regular": true,
+        "video_duration_about_98_36s": true,
+        "audio_is_aac_44k_stereo": true,
+        "audio_duration_matches": true,
+        "faststart_moov_before_mdat": true,
+        "metadata_present": true,
+        "bt709_tagged": true,
+        "height_ratio_matches_reference": true
+      }
+    },
+    {
+      "file": "/Users/wunengfa/transmp3/deliverables/lalaland/city_of_stars_sheet_dance_592x1280_30fps.mp4",
+      "size_bytes": 23896376,
+      "sha256": "52117e7cb5bf7693d5c99c1267a5e77178e314d1f7304c0fa2c5e2116cc2c088",
+      "duration_seconds": 98.366667,
+      "top_level_boxes": [
+        "ftyp",
+        "moov",
+        "free",
+        "mdat"
+      ],
+      "metadata": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "title": "City of Stars — Piano Sheet Dance (La La Land)",
+        "artist": "Justin Hurwitz · Piano arrangement RowanMusic",
+        "album": "La La Land — Piano Sheet Dance",
+        "encoder": "Lavf63.1.100",
+        "comment": "Vertical sheet-music dance made from the supplied piano PDF and m4a audio."
+      },
+      "video": {
+        "codec": "h264",
+        "profile": "High",
+        "width": 592,
+        "height": 1280,
+        "pix_fmt": "yuv420p",
+        "fps": 30.0,
+        "decoded_frames": 2951,
+        "pts_min": 0.0,
+        "pts_max": 98.33333333333333,
+        "max_pts_gap": 0.03333,
+        "min_pts_gap": 0.03333,
+        "bit_rate": 1742975,
+        "color_primaries": 1,
+        "color_trc": 1,
+        "colorspace": 1,
+        "color_range": 1
+      },
+      "audio": {
+        "codec": "aac",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate": 192018,
+        "stream_duration_seconds": 98.359728
+      },
+      "checks": {
+        "video_codec_is_h264": true,
+        "video_pixel_format_yuv420p": true,
+        "video_frame_rate_30": true,
+        "video_frame_count_2951": true,
+        "video_pts_regular": true,
+        "video_duration_about_98_36s": true,
+        "audio_is_aac_44k_stereo": true,
+        "audio_duration_matches": true,
+        "faststart_moov_before_mdat": true,
+        "metadata_present": true,
+        "bt709_tagged": true,
+        "height_ratio_matches_reference": true
+      }
+    }
+  ],
+  "reference": {
+    "screen_recording": "music/12_1798031588.mp4",
+    "pdf": "music/la_la_land_-_city_of_stars_for_piano.pdf",
+    "audio": "music/Lalaland_-_city_of_stars_(mp3.pm).m4a",
+    "reference_resolution": "592x1280",
+    "reference_duration_seconds": 27.73,
+    "reference_note": "Only style/aspect reference; no TikTok UI, account names, likes or status bar reproduced."
+  },
+  "checks": {
+    "decode_city_of_stars_sheet_dance_1080x2336_30fps.mp4": true,
+    "decode_city_of_stars_sheet_dance_592x1280_30fps.mp4": true
+  },
+  "all_checks_pass": true
+}

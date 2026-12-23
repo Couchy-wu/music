@@ -1,0 +1,11 @@
+{
+  "audio": "music/Lalaland_-_city_of_stars_(mp3.pm).m4a",
+  "duration_seconds": 98.36,
+  "sample_rate_analysis": 22050,
+  "tempo_bpm": 107.67,
+  "beats": 151,
+  "mean_energy_0_1": 0.519,
+  "mean_brightness_0_1": 0.281,
+  "fps": 30,
+  "frames": 2951
+}
