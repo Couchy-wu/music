@@ -8,3 +8,9 @@ __pycache__/
 .ptc-repl-*.js
 analysis/features_test.npz
 analysis/loudnorm_*.txt
+
+# Video deliverables are kept local only (do not push them).
+*.mp4
+*.mov
+*.mkv
+*.webm
