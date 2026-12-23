@@ -1,0 +1,25 @@
+{
+  "bars": 256,
+  "fall_events": 72,
+  "fall_particles": 1631,
+  "fall_speed_px_s": {
+    "min": 9.0,
+    "p10": 26.9,
+    "median": 79.5,
+    "p90": 241.1,
+    "max": 540.0
+  },
+  "beat_gain_p10_median_p90": [
+    0.37,
+    1.07,
+    1.73
+  ],
+  "beat_clock_corr_with_pulse": 0.903,
+  "walkers": 24,
+  "walker_step_px_per_frame": {
+    "min": 0.88,
+    "median": 1.2,
+    "max": 2.32
+  },
+  "walker_step_corr_with_pulse": 0.575
+}

@@ -34,11 +34,13 @@ class LedSpectrumScene(SoloBase):
 
     def __init__(self, features_path: str | None = None, monochrome: bool = False,
                  lively_dots: bool = False, fireflies: bool = False,
-                 bars: int = 256, rhythm_fall: bool = False):
+                 bars: int = 256, rhythm_fall: bool = False,
+                 walkers: bool = False):
         self.monochrome = monochrome
         self.lively_dots = lively_dots
         self.fireflies = fireflies
         self.rhythm_fall = rhythm_fall
+        self.walkers = walkers
         super().__init__(features_path=features_path)
         self.NBARS = int(bars)
         self.BAR_GAP = 0.8 if self.NBARS >= 512 else 1.4
@@ -57,6 +59,8 @@ class LedSpectrumScene(SoloBase):
         if self.rhythm_fall:
             self._setup_rhythm_clock()
             self._setup_rhythm_falls()
+        if self.walkers:
+            self._setup_walkers()
 
     # --------------------------------------------------------------- features
     def _setup_features(self):
@@ -393,15 +397,29 @@ class LedSpectrumScene(SoloBase):
         """
         rng = np.random.default_rng(20261226)
         self.fall_events = []
+        self.fall_beat_gain = []
         for beat, strength in zip(self.beats, self.beat_strength):
             n = int(round(10 + 18 * float(strength)))
             x0 = rng.uniform(18.0, W - 18.0, n).astype(np.float32)
             y0 = rng.uniform(18.0, 330.0, n).astype(np.float32)
             vx = rng.uniform(-22.0, 22.0, n).astype(np.float32)
-            base_speed = rng.lognormal(mean=math.log(80.0), sigma=0.52, size=n)
-            fall_speed = np.clip(
-                base_speed * (0.55 + 0.65 * float(strength)), 18.0, 310.0
-            ).astype(np.float32)
+            if self.walkers:
+                # Wider heavy-tailed speed spread + a per-particle beat
+                # sensitivity: some drift slowly, some dart past; a strong
+                # beat accelerates some much more than others.
+                base_speed = rng.lognormal(mean=math.log(74.0), sigma=0.84, size=n)
+                speed_jitter = rng.uniform(0.72, 1.30, n)
+                fall_speed = np.clip(
+                    base_speed * (0.55 + 0.75 * float(strength)) * speed_jitter,
+                    9.0, 540.0
+                ).astype(np.float32)
+                beat_gain = rng.uniform(0.22, 1.90, n).astype(np.float32)
+            else:
+                base_speed = rng.lognormal(mean=math.log(80.0), sigma=0.52, size=n)
+                fall_speed = np.clip(
+                    base_speed * (0.55 + 0.65 * float(strength)), 18.0, 310.0
+                ).astype(np.float32)
+                beat_gain = np.ones(n, dtype=np.float32)
             lives = rng.uniform(0.65, 1.70, n).astype(np.float32)
             delays = rng.uniform(0.0, 0.16, n).astype(np.float32)
             sizes = rng.integers(1, 4, n).astype(np.int32)
@@ -414,11 +432,113 @@ class LedSpectrumScene(SoloBase):
                 (float(beat), float(strength), x0, y0, vx, fall_speed, lives,
                  delays, sizes, sway_amp, sway_freq, phase, tw_freq, tw_phase)
             )
+            self.fall_beat_gain.append(beat_gain)
         tgrid = np.arange(self.n_frames, dtype=np.float32) / FPS
         self.fall_clock0 = np.interp(
             np.array([ev[0] for ev in self.fall_events], dtype=np.float32),
             tgrid, self.fall_clock
         ).astype(np.float32)
+
+    def _setup_walkers(self):
+        """Precompute persistent random-walk fireflies for the new 256 scenes.
+
+        Each walker turns by a random amount every frame and changes speed
+        with the beat pulse.  Beats also add a bigger random turn and a
+        forward lunge, so the wandering is clearly tied to rhythm without
+        making every walker follow the same path.
+        """
+        rng = np.random.default_rng(20261227)
+        n = self.n_frames
+        nw = 24
+        x = rng.uniform(60.0, W - 60.0, nw).astype(np.float32)
+        y = rng.uniform(60.0, 470.0, nw).astype(np.float32)
+        ang = rng.uniform(0.0, 2.0 * math.pi, nw).astype(np.float32)
+        speed = rng.uniform(16.0, 85.0, nw).astype(np.float32)
+        turn = rng.uniform(0.10, 0.30, nw).astype(np.float32)
+        tw_freq = rng.uniform(1.0, 3.0, nw).astype(np.float32)
+        tw_phase = rng.uniform(0.0, 2.0 * math.pi, nw).astype(np.float32)
+        size = rng.integers(2, 4, nw).astype(np.int32)
+        xs = np.empty((n, nw), dtype=np.float32)
+        ys = np.empty((n, nw), dtype=np.float32)
+        x_lo, x_hi = 40.0, W - 40.0
+        y_lo, y_hi = 42.0, 520.0
+
+        for f in range(n):
+            xs[f] = x
+            ys[f] = y
+            pulse = float(self.beat_pulse(f / FPS))
+            e = float(self.energy[f])
+            b = float(self.bass_abs[f])
+            ang += rng.normal(0.0, turn) + pulse * rng.normal(0.0, 0.26, nw)
+            step = (speed * (0.68 + 0.25 * e + 1.05 * pulse + 0.08 * b) /
+                    FPS).astype(np.float32)
+            x += np.cos(ang) * step
+            y += np.sin(ang) * step * 0.72
+
+            # Reflecting edges keep the walkers on the dark upper stage.
+            low = x < x_lo
+            if low.any():
+                x[low] = 2.0 * x_lo - x[low]
+                ang[low] = math.pi - ang[low]
+            high = x > x_hi
+            if high.any():
+                x[high] = 2.0 * x_hi - x[high]
+                ang[high] = math.pi - ang[high]
+            low = y < y_lo
+            if low.any():
+                y[low] = 2.0 * y_lo - y[low]
+                ang[low] = -ang[low]
+            high = y > y_hi
+            if high.any():
+                y[high] = 2.0 * y_hi - y[high]
+                ang[high] = -ang[high]
+
+        self.walker_x = xs
+        self.walker_y = ys
+        self.walker_tw_freq = tw_freq
+        self.walker_tw_phase = tw_phase
+        self.walker_size = size
+
+    def _draw_walkers(self, frame, t):
+        fi = int(round(t * FPS))
+        fi = max(0, min(self.n_frames - 1, fi))
+        mask = np.zeros((H, W), np.uint8)
+        any_on = False
+        pulse = float(self.beat_pulse(t))
+        e = float(self.energy[fi])
+        for i in range(self.walker_x.shape[1]):
+            x = float(self.walker_x[fi, i])
+            y = float(self.walker_y[fi, i])
+            if not (2.0 <= x < W - 2.0 and 2.0 <= y < H - 2.0):
+                continue
+            tw = 0.5 + 0.5 * math.sin(
+                2.0 * math.pi * float(self.walker_tw_freq[i]) * t +
+                float(self.walker_tw_phase[i]))
+            val = int(np.clip(
+                255.0 * (0.38 + 0.34 * tw) * (0.85 + 0.65 * pulse) *
+                (0.90 + 0.10 * e), 0, 255))
+            if val < 12:
+                continue
+            size = int(self.walker_size[i])
+            if fi > 0:
+                xp = float(self.walker_x[fi - 1, i])
+                yp = float(self.walker_y[fi - 1, i])
+                if abs(xp - x) + abs(yp - y) < 40.0:
+                    cv2.line(mask, (int(xp), int(yp)), (int(x), int(y)),
+                             int(val * 0.42), 1, cv2.LINE_AA)
+            cv2.circle(mask, (int(round(x)), int(round(y))), size, val,
+                       -1, cv2.LINE_AA)
+            if tw > 0.86:
+                gv = int(val * 0.36)
+                cv2.line(mask, (int(x) - size - 1, int(y)),
+                         (int(x) + size + 1, int(y)), gv, 1, cv2.LINE_AA)
+                cv2.line(mask, (int(x), int(y) - size - 1),
+                         (int(x), int(y) + size + 1), gv, 1, cv2.LINE_AA)
+            any_on = True
+        if any_on:
+            self.lib._add_mask(frame, mask, 0, W, gain=0.80, white=0.54)
+            self.lib._add_glow_mask(frame, mask, 0, W, gain=0.42, sigma=4.8,
+                                    white=0.18)
 
     def _draw_rhythm_falls(self, frame, t):
         fi = int(round(t * FPS))
@@ -436,6 +556,7 @@ class LedSpectrumScene(SoloBase):
             ft_prev = float(self.fall_clock[fi_prev] - self.fall_clock0[ei])
             if ft <= 0.0:
                 continue
+            bg = self.fall_beat_gain[ei] if self.walkers else None
             for j in range(len(x0s)):
                 d = elapsed - float(delays[j])
                 life = float(lives[j])
@@ -445,11 +566,17 @@ class LedSpectrumScene(SoloBase):
                 sway = float(sway_amp[j]) * math.sin(
                     float(sway_freq[j]) * d + float(phase[j]))
                 x = float(x0s[j]) + float(vxs[j]) * d + sway
-                y = float(y0s[j]) + float(vfalls[j]) * ft
                 dp = max(0.0, d - 0.045)
                 xp = float(x0s[j]) + float(vxs[j]) * dp + float(sway_amp[j]) * math.sin(
                     float(sway_freq[j]) * dp + float(phase[j]))
-                yp = float(y0s[j]) + float(vfalls[j]) * max(0.0, ft_prev)
+                if self.walkers:
+                    adv = max(0.0, d + float(bg[j]) * (ft - d))
+                    adv_prev = max(0.0, dp + float(bg[j]) * (ft_prev - dp))
+                else:
+                    adv = ft
+                    adv_prev = max(0.0, ft_prev)
+                y = float(y0s[j]) + float(vfalls[j]) * adv
+                yp = float(y0s[j]) + float(vfalls[j]) * adv_prev
                 tw = 0.58 + 0.42 * math.sin(float(tw_freq[j]) * d + float(tw_phase[j]))
                 alpha = (1.0 - prog) ** 1.25 * (0.42 + 0.58 * strength) * tw
                 if alpha < 0.035 or not (2 <= x < W - 2 and 2 <= y < H - 2):
@@ -672,6 +799,8 @@ class LedSpectrumScene(SoloBase):
             self._draw_sparks(frame, t)
         if self.rhythm_fall:
             self._draw_rhythm_falls(frame, t)
+        if self.walkers:
+            self._draw_walkers(frame, t)
         if self.monochrome:
             grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             # A small contrast lift keeps the LED top edges legible on a
