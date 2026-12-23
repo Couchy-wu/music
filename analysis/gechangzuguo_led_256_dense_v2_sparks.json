@@ -1,0 +1,24 @@
+{
+  "bars": 256,
+  "definition": "number of newly spawned dense-v2 sparks per frame (Pearson correlation with the normalized high-band envelope)",
+  "count_per_frame": {
+    "min": 20,
+    "max": 100,
+    "mean": 66.0,
+    "p10": 36.0,
+    "median": 67.0,
+    "p90": 94.0,
+    "total": 79198
+  },
+  "pearson_corr_with_high": 0.799987,
+  "noise": {
+    "seed": 492,
+    "sigma": 13.0
+  },
+  "lifetime_seconds": [
+    0.14,
+    0.48
+  ],
+  "active_on_screen_mean": 608.4,
+  "active_on_screen_max": 921
+}

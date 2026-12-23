@@ -405,6 +405,18 @@ def main():
                         help="npz feature file (currently used by the led scene)")
     parser.add_argument("--audio", default=None,
                         help="audio file for muxing (default: work/climax.wav)")
+    parser.add_argument("--dense-v2-seed", type=int, default=None,
+                        help="override noise seed for dense-v2 spark counts")
+    parser.add_argument("--dense-v2-sigma", type=float, default=None,
+                        help="override noise sigma for dense-v2 spark counts")
+    parser.add_argument("--title", default=None,
+                        help="override output title metadata (for other songs)")
+    parser.add_argument("--artist", default=None,
+                        help="override output artist metadata (for other songs)")
+    parser.add_argument("--album", default=None,
+                        help="override output album metadata (for other songs)")
+    parser.add_argument("--comment", default=None,
+                        help="override output comment metadata (for other songs)")
     args = parser.parse_args()
     if not args.stills and not args.render:
         parser.error("Choose --stills ... or --render")
@@ -415,6 +427,27 @@ def main():
         args.features = "work/qinghuaci_features.npz"
     if args.features:
         os.environ["MUSICVIZ_FEATURES_PATH"] = str(Path(args.features).resolve())
+    if args.dense_v2_seed is not None:
+        os.environ["MUSICVIZ_DENSE_V2_SEED"] = str(args.dense_v2_seed)
+    if args.dense_v2_sigma is not None:
+        os.environ["MUSICVIZ_DENSE_V2_SIGMA"] = str(args.dense_v2_sigma)
+    overrides = {"title": args.title, "artist": args.artist,
+                 "album": args.album, "comment": args.comment}
+    if any(v is not None for v in overrides.values()):
+        kept = []
+        seen = set()
+        for i in range(0, len(META[args.scene]), 2):
+            text = META[args.scene][i + 1]
+            key = text.split("=", 1)[0]
+            if overrides.get(key) is not None:
+                kept.extend(("-metadata", f"{key}={overrides[key]}"))
+                seen.add(key)
+            else:
+                kept.extend(META[args.scene][i:i + 2])
+        for key, val in overrides.items():
+            if val is not None and key not in seen:
+                kept.extend(("-metadata", f"{key}={val}"))
+        META[args.scene] = kept
     audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512", "led_512_rhythm", "led_bw_512_rhythm", "led_256_walk", "led_bw_256_walk", "led_256_dense", "led_bw_256_dense", "led_256_dense_v2", "led_bw_256_dense_v2") else "work/climax.wav")
     scene = _make_scene(args.scene)
     if args.stills:

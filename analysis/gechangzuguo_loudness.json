@@ -1,0 +1,31 @@
+{
+  "input": "music/东方红合唱队 - 歌唱祖国.mp3",
+  "selection": "analysis/climax_selection_gechangzuguo.json",
+  "start_seconds": 143.197,
+  "end_seconds": 183.197,
+  "before": {
+    "input_i": "-9.16",
+    "input_tp": "-0.85",
+    "input_lra": "1.90",
+    "input_thresh": "-19.18",
+    "output_i": "-14.20",
+    "output_tp": "-5.70",
+    "output_lra": "1.90",
+    "output_thresh": "-24.21",
+    "normalization_type": "dynamic",
+    "target_offset": "0.20"
+  },
+  "after": {
+    "input_i": "-14.00",
+    "input_tp": "-5.69",
+    "input_lra": "2.00",
+    "input_thresh": "-24.02",
+    "output_i": "-14.20",
+    "output_tp": "-5.70",
+    "output_lra": "1.90",
+    "output_thresh": "-24.21",
+    "normalization_type": "dynamic",
+    "target_offset": "0.20"
+  },
+  "gain_db": -4.84
+}

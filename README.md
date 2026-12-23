@@ -1,10 +1,22 @@
-# 音乐频谱视觉化项目（极乐净土 + 青花瓷）
+# 音乐频谱视觉化项目（极乐净土 + 青花瓷 + 歌唱祖国）
 
 > **视频不入库**：所有 `*.mp4` 只保存在本地，`.gitignore` 已忽略视频文件，git 不跟踪、也不推送。下文带 `.mp4` 的链接是本地文件相对路径；仓库内只保留源码、文档、海报图片与音频母带。
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
 
-## 最新：青花瓷 · LED 频谱（40 秒）
+## 最新：歌唱祖国 · LED 频谱（40 秒）
+
+音源 [music/东方红合唱队 - 歌唱祖国.mp3](<music/东方红合唱队 - 歌唱祖国.mp3>)。沿用青花瓷最新 **256 条柱 · 高音密集 v2** 样式，生成彩色与黑白两支：
+
+- [歌唱祖国 · 彩色成片](deliverables/gechangzuguo/gechangzuguo_led_spectrum_256_dense_v2_40s_1080p.mp4)
+- [歌唱祖国 · 黑白成片](deliverables/gechangzuguo/gechangzuguo_led_spectrum_bw_256_dense_v2_40s_1080p.mp4)
+- 封面：[彩色](deliverables/gechangzuguo/poster_gechangzuguo_led_256_dense_v2.png) · [黑白](deliverables/gechangzuguo/poster_gechangzuguo_led_bw_256_dense_v2.png)
+- [40 秒母带 WAV](deliverables/gechangzuguo/gechangzuguo_climax_40s.wav)
+- [制作与校验说明](deliverables/gechangzuguo/README_gechangzuguo.md)
+
+选段 143.197–183.197 秒（2:23.2–3:03.2，112.35 BPM，73 拍）。画面含 256 条柱、随机下落光点、24 颗随机游走萤火，以及每帧 20–100 颗的高音星尘；本曲通过 seed 492 / sigma 13.0 将星尘数量与高音能量的相关系数校准到 **0.800**。
+
+## 青花瓷 · LED 频谱（40 秒）
 
 音源 [music/周杰伦-青花瓷.mp3](music/周杰伦-青花瓷.mp3)，按参考视频 `music/4_1798022654.mp4` 的暗场 LED 频谱 / 彩虹列 / 冰蓝 / 镜面倒影效果，重新制作了 40 秒 1080p 成片：
 

@@ -15,6 +15,7 @@ different song.
 from __future__ import annotations
 
 import math
+import os
 
 import cv2
 import numpy as np
@@ -565,7 +566,10 @@ class LedSpectrumScene(SoloBase):
         the much larger number of particles stays cheap to render.
         """
         h = self.high.astype(np.float64)
-        noise = np.random.default_rng(17).normal(0.0, 10.5, self.n_frames)
+        noise_seed = int(os.environ.get("MUSICVIZ_DENSE_V2_SEED", "17"))
+        noise_sigma = float(os.environ.get("MUSICVIZ_DENSE_V2_SIGMA", "10.5"))
+        noise = np.random.default_rng(noise_seed).normal(
+            0.0, noise_sigma, self.n_frames)
         counts = np.clip(np.rint(20.0 + 80.0 * h + noise), 20, 100).astype(np.int32)
         self.dense_v2_counts = counts
         self.dense_v2_high_corr = float(np.corrcoef(counts, h)[0, 1])
