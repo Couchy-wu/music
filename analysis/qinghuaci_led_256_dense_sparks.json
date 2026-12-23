@@ -1,0 +1,16 @@
+{
+  "bars": 256,
+  "extra_sparks": 2440,
+  "high_spark_count_per_frame": {
+    "mean": 2.03,
+    "max": 13,
+    "zero_frames": 341
+  },
+  "count_vs_high_energy_corr": 0.667,
+  "mean_count_low_high_quartile": [
+    0.4,
+    4.26
+  ],
+  "count_vs_beat_pulse_corr": 0.307,
+  "spark_events_total": 2503
+}

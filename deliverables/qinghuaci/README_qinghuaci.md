@@ -17,6 +17,8 @@
 
 > **2026-12-23 最新（256 条柱 · 随机游走版）**：光柱回到 **256 条**；下落光点速度分布进一步拉宽（约 9–540 px/s，中位 79.5），并增加每颗独立的节拍响应随机量；屏幕上新增 24 颗持续随机游走的萤火，每帧随机转向、随节拍加速，彩色和黑白各一支。
 
+> **2026-12-23 最新（256 条柱 · 高音密集版）**：在随机游走版之上增加由高音能量驱动的星尘——不再固定一柱一点；高音段每一帧随机多出 0–13 颗（高音能量四分位均值 4.26 对比低音区 0.40），并优先落在右侧高频区，彩色和黑白各一支。
+
 ## 成片
 
 | 文件 | 说明 |
@@ -30,6 +32,8 @@
 | [qinghuaci_led_spectrum_bw_512_rhythm_40s_1080p.mp4](qinghuaci_led_spectrum_bw_512_rhythm_40s_1080p.mp4) | **512 条柱 · 黑白投影 · 节奏飘落版**（新增） |
 | [qinghuaci_led_spectrum_256_walk_40s_1080p.mp4](qinghuaci_led_spectrum_256_walk_40s_1080p.mp4) | **256 条柱 · 彩色 · 随机游走版**（最新） |
 | [qinghuaci_led_spectrum_bw_256_walk_40s_1080p.mp4](qinghuaci_led_spectrum_bw_256_walk_40s_1080p.mp4) | **256 条柱 · 黑白投影 · 随机游走版**（最新） |
+| [qinghuaci_led_spectrum_256_dense_40s_1080p.mp4](qinghuaci_led_spectrum_256_dense_40s_1080p.mp4) | **256 条柱 · 彩色 · 高音密集版**（最新） |
+| [qinghuaci_led_spectrum_bw_256_dense_40s_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_40s_1080p.mp4) | **256 条柱 · 黑白投影 · 高音密集版**（最新） |
 | [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 彩色版 12.42 秒（彩虹列模式）封面 |
 | [poster_qinghuaci_led_bw.png](poster_qinghuaci_led_bw.png) | 黑白投影版 12.42 秒封面 |
 | [poster_qinghuaci_led_bw_lively.png](poster_qinghuaci_led_bw_lively.png) | 黑白 · 灵动光点版 12.42 秒封面 |
@@ -39,6 +43,8 @@
 | [poster_qinghuaci_led_bw_512_rhythm.png](poster_qinghuaci_led_bw_512_rhythm.png) | 512 条柱黑白节奏飘落版 12.42 秒封面 |
 | [poster_qinghuaci_led_256_walk.png](poster_qinghuaci_led_256_walk.png) | 256 条柱彩色随机游走版 12.42 秒封面 |
 | [poster_qinghuaci_led_bw_256_walk.png](poster_qinghuaci_led_bw_256_walk.png) | 256 条柱黑白随机游走版 12.42 秒封面 |
+| [poster_qinghuaci_led_256_dense.png](poster_qinghuaci_led_256_dense.png) | 256 条柱彩色高音密集版 37.23 秒封面（高音段） |
+| [poster_qinghuaci_led_bw_256_dense.png](poster_qinghuaci_led_bw_256_dense.png) | 256 条柱黑白高音密集版 37.23 秒封面（高音段） |
 | [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
 | [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
@@ -131,9 +137,23 @@
 - 黑白版继续是严格灰度（封面色度差 0），彩色版保留三段配色切换；旧版全部保留。
 - 统计：`analysis/qinghuaci_led_256_walk_motion.json`。
 
+### 256 条柱 · 高音密集版（`led_256_dense` / `led_bw_256_dense`）
+
+在 256 条柱随机游走版之上，把额外的光点数量交给 **高音能量** 控制，不再坚持“一柱一点”的固定关系：
+
+- 归一化高音包络 `boost = clip((high − 0.30) / 0.65, 0, 1)`；每帧的额外星尘数量用泊松分布抽样，均值
+  `0.20 + 9.0 × boost^1.9 × (0.65 + 0.65 × beat_pulse)`：
+  - 全片 2440 颗额外星尘，每帧 0–13 颗，341 帧没有额外星尘；
+  - 高音能量最高四分位的平均 4.26 颗/帧，最低四分位只有 0.40 颗/帧；
+  - 星尘数量与 `high` 的相关系数 **0.667**，与拍点脉冲的相关系数 0.307，强拍和强高音叠加时最密。
+- 这些星尘与 256 根柱子没有一一对应：62% 随机落在右侧高频区（后 45% 柱子上方），其余 38% 随机散在全屏上方；每颗有独立尺寸、摆动、亮度闪烁和生命周期。
+- 原有的随机游走萤火、节拍下落光点、柱顶白点仍然保留；原有 512 条柱版本也不受影响。
+- 黑白版仍是严格灰度，彩色版保留三段配色；封面为 37.23 秒的高音段（与其它封面的 12.42 秒不同，便于看到密集星尘）。
+- 统计：`analysis/qinghuaci_led_256_dense_sparks.json`。
+
 ## 校验
 
-`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json`、`analysis/verification_qinghuaci_led_bw_lively.json`、`analysis/verification_qinghuaci_led_512.json`、`analysis/verification_qinghuaci_led_bw_512.json`、`analysis/verification_qinghuaci_led_512_rhythm.json`、`analysis/verification_qinghuaci_led_bw_512_rhythm.json`、`analysis/verification_qinghuaci_led_256_walk.json`、`analysis/verification_qinghuaci_led_bw_256_walk.json`：**九支都 15/15 全部通过**。
+`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json`、`analysis/verification_qinghuaci_led_bw_lively.json`、`analysis/verification_qinghuaci_led_512.json`、`analysis/verification_qinghuaci_led_bw_512.json`、`analysis/verification_qinghuaci_led_512_rhythm.json`、`analysis/verification_qinghuaci_led_bw_512_rhythm.json`、`analysis/verification_qinghuaci_led_256_walk.json`、`analysis/verification_qinghuaci_led_bw_256_walk.json`、`analysis/verification_qinghuaci_led_256_dense.json`、`analysis/verification_qinghuaci_led_bw_256_dense.json`：**十一支都 15/15 全部通过**。
 
 - 1920×1080、30 fps、1200 帧、40.000 s、PTS 规则
 - H.264 High@L4.2、yuv420p、BT.709
@@ -146,6 +166,7 @@
 - 512 条柱彩色版 33,359,359 B / 6.34 Mb/s；512 条柱黑白版 25,987,582 B / 4.86 Mb/s
 - 512 条柱彩色节奏飘落版 34,186,723 B / 6.50 Mb/s；512 条柱黑白节奏飘落版 26,741,949 B / 5.02 Mb/s
 - 256 条柱彩色随机游走版 31,737,531 B / 6.01 Mb/s；256 条柱黑白随机游走版 23,928,506 B / 4.45 Mb/s
+- 256 条柱彩色高音密集版 32,163,146 B / 6.10 Mb/s；256 条柱黑白高音密集版 24,339,935 B / 4.54 Mb/s
 
 ## 复现
 
@@ -174,6 +195,8 @@
 .venv/bin/python src/render_solo.py --scene led_bw_512_rhythm --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_256_walk --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw_256_walk --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_256_dense --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw_256_dense --render --workers 4 --crf 16 --preset slow
 
 # 4) 校验（verify.py 第 3 个参数是参考的 48 kHz 母带）
 .venv/bin/python src/verify.py \
@@ -203,6 +226,12 @@
 .venv/bin/python src/verify.py \
   deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_walk_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw_256_walk.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_256_dense.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_256_dense.json work/qinghuaci_climax.wav
 ```
 
-`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively`、`led_512`、`led_bw_512`、`led_512_rhythm`、`led_bw_512_rhythm`、`led_256_walk`、`led_bw_256_walk` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。
+`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively`、`led_512`、`led_bw_512`、`led_512_rhythm`、`led_bw_512_rhythm`、`led_256_walk`、`led_bw_256_walk`、`led_256_dense`、`led_bw_256_dense` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。

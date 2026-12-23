@@ -35,12 +35,13 @@ class LedSpectrumScene(SoloBase):
     def __init__(self, features_path: str | None = None, monochrome: bool = False,
                  lively_dots: bool = False, fireflies: bool = False,
                  bars: int = 256, rhythm_fall: bool = False,
-                 walkers: bool = False):
+                 walkers: bool = False, high_density: bool = False):
         self.monochrome = monochrome
         self.lively_dots = lively_dots
         self.fireflies = fireflies
         self.rhythm_fall = rhythm_fall
         self.walkers = walkers
+        self.high_density = high_density
         super().__init__(features_path=features_path)
         self.NBARS = int(bars)
         self.BAR_GAP = 0.8 if self.NBARS >= 512 else 1.4
@@ -56,6 +57,8 @@ class LedSpectrumScene(SoloBase):
                 self._setup_field_sparks()
         else:
             self._setup_sparks()
+        if self.high_density:
+            self._setup_high_density_sparks()
         if self.rhythm_fall:
             self._setup_rhythm_clock()
             self._setup_rhythm_falls()
@@ -498,6 +501,56 @@ class LedSpectrumScene(SoloBase):
         self.walker_tw_freq = tw_freq
         self.walker_tw_phase = tw_phase
         self.walker_size = size
+
+    def _setup_high_density_sparks(self):
+        """Treble-driven sparkle dust: more points where high frequencies live.
+
+        Extra sparks are sampled independently from the bars (so the point
+        count is not tied 1:1 to the 256 columns), weighted towards the
+        right/high-frequency side.  The number grows sharply with the
+        normalised high-band envelope and gets another lift on beat pulses.
+        """
+        rng = np.random.default_rng(20261229)
+        boost = np.clip((self.high.astype(np.float32) - 0.30) / 0.65,
+                        0.0, 1.0)
+        counts = np.zeros(self.n_frames, dtype=np.int32)
+        right_start = int(self.NBARS * 0.55)
+        for fi in range(self.n_frames):
+            pulse = float(self.beat_pulse(fi / FPS))
+            mean = 0.20 + 9.0 * float(boost[fi]) ** 1.9 * (0.65 + 0.65 * pulse)
+            n = int(rng.poisson(mean))
+            counts[fi] = n
+            if n == 0:
+                continue
+            right = rng.random(n) < 0.62
+            ks = rng.integers(right_start, self.NBARS, n)
+            hs = self._bar_heights(fi, pulse)[ks]
+            x_side = (self.bar_x[ks] +
+                      rng.uniform(-self.slot, self.slot, n)).astype(np.float32)
+            y_side = (self.BASE_Y - hs -
+                      rng.uniform(4.0, 105.0, n)).astype(np.float32)
+            x_sky = rng.uniform(24.0, W - 24.0, n).astype(np.float32)
+            y_sky = rng.uniform(24.0, 360.0, n).astype(np.float32)
+            x0 = np.where(right, x_side, x_sky).astype(np.float32)
+            y0 = np.where(right, y_side, y_sky).astype(np.float32)
+            vx = rng.uniform(-32.0, 32.0, n).astype(np.float32)
+            vy = rng.uniform(-95.0, -8.0, n).astype(np.float32)
+            lives = rng.uniform(0.28, 0.95, n).astype(np.float32)
+            delays = rng.uniform(0.0, 0.06, n).astype(np.float32)
+            sizes = rng.integers(1, 4, n).astype(np.int32)
+            sway_amp = rng.uniform(2.0, 14.0, n).astype(np.float32)
+            sway_freq = rng.uniform(1.8, 4.8, n).astype(np.float32)
+            phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            tw_freq = rng.uniform(5.0, 14.0, n).astype(np.float32)
+            tw_phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            gravity = rng.uniform(30.0, 92.0, n).astype(np.float32)
+            strengths = (rng.uniform(0.34, 0.82, n) *
+                         (0.62 + 0.38 * float(boost[fi]))).astype(np.float32)
+            self.spark_events.append(
+                (fi / FPS, strengths, x0, y0, vx, vy, lives, delays, sizes,
+                 sway_amp, sway_freq, phase, tw_freq, tw_phase, gravity)
+            )
+        self.high_spark_counts = counts
 
     def _draw_walkers(self, frame, t):
         fi = int(round(t * FPS))
