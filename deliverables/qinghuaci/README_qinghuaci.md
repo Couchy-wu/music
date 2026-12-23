@@ -9,6 +9,8 @@
 
 > **2026-12-23 追加**：原文件一律保留。另增 `led_bw_lively`（**黑白 · 灵动光点版**）：在 `led_bw` 之上让柱顶的白色峰值点上下浮动、明暗闪烁，并把节拍光点改成带正弦摆动、引力弧线和四芒闪光的萤火粒子，静音拍间也有缓慢的浮尘。原 `led_bw` 的静态白点版、256 条彩色版、参考视频都没有删除或覆盖。
 
+> **2026-12-23 再次追加**：原文件全部保留，新增 **512 条柱**的彩色与黑白两支（`led_512`、`led_bw_512`）。柱子数量翻倍、柱宽约 2.48 px；柱顶点进一步左右轻摆并大幅闪烁，画面空白处加入每帧随机闪点和节拍随机跳点，光点更多也更灵动。
+
 ## 成片
 
 | 文件 | 说明 |
@@ -16,9 +18,13 @@
 | [qinghuaci_led_spectrum_40s_1080p.mp4](qinghuaci_led_spectrum_40s_1080p.mp4) | **彩色版（256 条细柱）**：1920×1080 / 30 fps / 40.000 s / H.264 High@L4.2 / AAC 320 kb/s |
 | [qinghuaci_led_spectrum_bw_40s_1080p.mp4](qinghuaci_led_spectrum_bw_40s_1080p.mp4) | **黑白投影版（256 条细柱）**：同样的时长/规格，纯灰度、无 hue 依赖 |
 | [qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4](qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4) | **黑白 · 灵动光点版**：保留原黑白版，此文件为追加；白点更活跃 |
+| [qinghuaci_led_spectrum_512_40s_1080p.mp4](qinghuaci_led_spectrum_512_40s_1080p.mp4) | **512 条柱 · 彩色 · 随机光点版**（新增） |
+| [qinghuaci_led_spectrum_bw_512_40s_1080p.mp4](qinghuaci_led_spectrum_bw_512_40s_1080p.mp4) | **512 条柱 · 黑白投影 · 随机光点版**（新增） |
 | [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 彩色版 12.42 秒（彩虹列模式）封面 |
 | [poster_qinghuaci_led_bw.png](poster_qinghuaci_led_bw.png) | 黑白投影版 12.42 秒封面 |
 | [poster_qinghuaci_led_bw_lively.png](poster_qinghuaci_led_bw_lively.png) | 黑白 · 灵动光点版 12.42 秒封面 |
+| [poster_qinghuaci_led_512.png](poster_qinghuaci_led_512.png) | 512 条柱彩色版 12.42 秒封面 |
+| [poster_qinghuaci_led_bw_512.png](poster_qinghuaci_led_bw_512.png) | 512 条柱黑白版 12.42 秒封面 |
 | [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
 | [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
@@ -70,9 +76,22 @@
 
 本版只是新增文件，不覆盖 `led`（彩色细柱）和 `led_bw`（原黑白静态白点版）。如果要回到最初的 160 条粗柱版本，它在 git 提交 `f10c818` 的历史里仍可取出。
 
+### 512 条柱 · 随机跳动光点版（`led_512` / `led_bw_512`）
+
+在原版本之外再追加的一版，**彩色和黑白同步**使用同一套光点升级：
+
+- 柱子 **256 → 512 条**（槽宽 3.28 px，暗缝 0.8 px，柱宽约 2.48 px）；峰值短线的半宽相应缩到 1.1 px，避免 512 根柱互相粘连；
+- 光柱顶部的峰值点：上下浮动扩大到约 ±3.8 px，新增左右轻摆（±1.15 px），闪烁幅度加大，并继续在亮起时冒出小闪光点；
+- 节拍柱顶粒子：每拍约 8–25 个（原来约 5–17 个），仍然带正弦弯摆和重力弧线；
+- **新增随机闪点**：每帧在画面上方随机冒出 1–2 个很短的闪烁点（亮约 0.13–0.54 s，快速抖动并消失）；
+- **新增节拍随机跳点**：每个节拍在上半屏随机位置放 8–24 个大一点的跳动光点，随机横向/向上速度和重力弧线，部分带四芒星闪光；
+- 黑白版仍为严格灰度；色彩版保留 3 段配色自动切换。
+
+在当前 12.42 s 抽帧上可数到的活跃光点由旧版约 46 个增加到约 79 个（约 +72%）。不会覆盖旧的 256 条柱版本。
+
 ## 校验
 
-`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json` 与 `analysis/verification_qinghuaci_led_bw_lively.json`：**三支都 15/15 全部通过**。
+`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json`、`analysis/verification_qinghuaci_led_bw_lively.json`、`analysis/verification_qinghuaci_led_512.json`、`analysis/verification_qinghuaci_led_bw_512.json`：**五支都 15/15 全部通过**。
 
 - 1920×1080、30 fps、1200 帧、40.000 s、PTS 规则
 - H.264 High@L4.2、yuv420p、BT.709
@@ -82,6 +101,7 @@
 - 与实际合用的 `work/qinghuaci_climax.wav` 比对：两支的音画偏移均为 **0.0 ms**，相关系数均 **0.999913**
 - 全片 `ffmpeg -f null -` 解码无错误
 - 彩色版 28,293,699 B / 5.33 Mb/s；黑白版 20,751,886 B / 3.82 Mb/s；黑白灵动版 21,601,558 B / 3.99 Mb/s
+- 512 条柱彩色版 33,359,359 B / 6.34 Mb/s；512 条柱黑白版 25,987,582 B / 4.86 Mb/s
 
 ## 复现
 
@@ -104,6 +124,8 @@
 .venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw_lively --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_512 --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw_512 --render --workers 4 --crf 16 --preset slow
 
 # 4) 校验（verify.py 第 3 个参数是参考的 48 kHz 母带）
 .venv/bin/python src/verify.py \
@@ -115,6 +137,12 @@
 .venv/bin/python src/verify.py \
   deliverables/qinghuaci/qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw_lively.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_512_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_512.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_512_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_512.json work/qinghuaci_climax.wav
 ```
 
-`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。
+`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively`、`led_512`、`led_bw_512` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。

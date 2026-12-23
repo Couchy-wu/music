@@ -9,11 +9,13 @@
 - [青花瓷 LED 频谱成片（彩色细柱版）](deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4)
 - [青花瓷 LED 频谱成片（黑白投影版）](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4)
 - [青花瓷 LED 频谱成片（黑白 · 灵动光点版）](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4)
+- [青花瓷 LED 频谱成片（512 条柱 · 彩色 · 随机光点版）](deliverables/qinghuaci/qinghuaci_led_spectrum_512_40s_1080p.mp4)
+- [青花瓷 LED 频谱成片（512 条柱 · 黑白 · 随机光点版）](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_512_40s_1080p.mp4)
 - [彩色版封面（彩虹列模式）](deliverables/qinghuaci/poster_qinghuaci_led.png) · [黑白版封面](deliverables/qinghuaci/poster_qinghuaci_led_bw.png)
 - [40 秒母带 WAV](deliverables/qinghuaci/qinghuaci_climax_40s.wav)
 - [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
 
-选段为原曲 173.198–213.198 秒（2:53.2–3:33.2，107.67 BPM，72 拍）；画面有三段 LED 配色自动切换和下方镜面反射，无参考视频的水印、时钟或 OSD 文字。柱子已加细到 256 条；另有专为黑白投影做的灰度版 `led_bw`（不依赖色相，纯灰度、对比度略升），以及保留原黑白版、新增漂浮明灭白点的 `led_bw_lively` 版。
+选段为原曲 173.198–213.198 秒（2:53.2–3:33.2，107.67 BPM，72 拍）；画面有三段 LED 配色自动切换和下方镜面反射，无参考视频的水印、时钟或 OSD 文字。柱子已加细到 256 条；另有专为黑白投影做的灰度版 `led_bw`（不依赖色相，纯灰度、对比度略升），以及保留原黑白版、新增漂浮明灭白点的 `led_bw_lively` 版。最新追加 **512 条柱**的彩色 `led_512` 与黑白 `led_bw_512` 版：柱顶光点左右轻摆、明显闪烁，画面空白处增加每帧随机闪点和节拍跳点；旧版全部保留。
 
 ## 第四轮新增：七个方向，七支成片
 
@@ -91,12 +93,18 @@ python3 -m venv .venv
 .venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw_lively --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_512 --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw_512 --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led.json work/qinghuaci_climax.wav
 .venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw.json work/qinghuaci_climax.wav
 .venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw_lively.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_512_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_512.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_bw_512_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_512.json work/qinghuaci_climax.wav
 
 .venv/bin/python src/verify.py deliverables/ocean_wave_40s_1080p.mp4 analysis/verification_ocean.json
 .venv/bin/python src/verify.py deliverables/spectrum_bars_40s_1080p.mp4 analysis/verification_spectrum.json

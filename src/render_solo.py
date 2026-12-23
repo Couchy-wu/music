@@ -63,6 +63,16 @@ def _make_scene(name: str):
         from led_spectrum_scene import LedSpectrumScene
         return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
                                 monochrome=True, lively_dots=True)
+    if name == "led_512":
+        from led_spectrum_scene import LedSpectrumScene
+        return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
+                                monochrome=False, lively_dots=True, fireflies=True,
+                                bars=512)
+    if name == "led_bw_512":
+        from led_spectrum_scene import LedSpectrumScene
+        return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None,
+                                monochrome=True, lively_dots=True, fireflies=True,
+                                bars=512)
     raise ValueError(name)
 
 
@@ -90,6 +100,8 @@ DEFAULTS = {
     "led": "deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4",
     "led_bw": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4",
     "led_bw_lively": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4",
+    "led_512": "deliverables/qinghuaci/qinghuaci_led_spectrum_512_40s_1080p.mp4",
+    "led_bw_512": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_512_40s_1080p.mp4",
 }
 
 META = {
@@ -170,6 +182,18 @@ META = {
         "-metadata", "artist=周杰伦",
         "-metadata", "album=Qinghuaci — LED Spectrum Study",
         "-metadata", "comment=Monochrome LED spectrum with animated firefly-like sparkles above the bars.",
+    ],
+    "led_512": [
+        "-metadata", "title=QINGHUACI — LED Spectrum 512 (40s)",
+        "-metadata", "artist=周杰伦",
+        "-metadata", "album=Qinghuaci — LED Spectrum Study",
+        "-metadata", "comment=512-column LED spectrum with lively twinkling dots and random fireflies.",
+    ],
+    "led_bw_512": [
+        "-metadata", "title=QINGHUACI — LED Spectrum 512 (Monochrome, 40s)",
+        "-metadata", "artist=周杰伦",
+        "-metadata", "album=Qinghuaci — LED Spectrum Study",
+        "-metadata", "comment=512-column monochrome LED spectrum with lively twinkling dots and random fireflies.",
     ],
 }
 
@@ -266,7 +290,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--scene",
-        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led", "led_bw", "led_bw_lively"],
+        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led", "led_bw", "led_bw_lively", "led_512", "led_bw_512"],
         required=True,
     )
     parser.add_argument("--stills", nargs="*", type=float, default=None)
@@ -287,11 +311,11 @@ def main():
     if args.render and args.scene == "ink" and args.workers > 1:
         print("[render] ink is a stateful feedback scene; using 1 worker.", flush=True)
         args.workers = 1
-    if args.scene in ("led", "led_bw", "led_bw_lively") and not args.features:
+    if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512") and not args.features:
         args.features = "work/qinghuaci_features.npz"
     if args.features:
         os.environ["MUSICVIZ_FEATURES_PATH"] = str(Path(args.features).resolve())
-    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw", "led_bw_lively") else "work/climax.wav")
+    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene in ("led", "led_bw", "led_bw_lively", "led_512", "led_bw_512") else "work/climax.wav")
     scene = _make_scene(args.scene)
     if args.stills:
         render_stills(scene, args.stills, args.outdir)
