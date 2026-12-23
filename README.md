@@ -6,12 +6,13 @@
 
 音源 [music/周杰伦-青花瓷.mp3](music/周杰伦-青花瓷.mp3)，按参考视频 `music/4_1798022654.mp4` 的暗场 LED 频谱 / 彩虹列 / 冰蓝 / 镜面倒影效果，重新制作了 40 秒 1080p 成片：
 
-- [青花瓷 LED 频谱成片](deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4)
-- [封面（彩虹列模式）](deliverables/qinghuaci/poster_qinghuaci_led.png)
+- [青花瓷 LED 频谱成片（彩色细柱版）](deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4)
+- [青花瓷 LED 频谱成片（黑白投影版）](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4)
+- [彩色版封面（彩虹列模式）](deliverables/qinghuaci/poster_qinghuaci_led.png) · [黑白版封面](deliverables/qinghuaci/poster_qinghuaci_led_bw.png)
 - [40 秒母带 WAV](deliverables/qinghuaci/qinghuaci_climax_40s.wav)
 - [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
 
-选段为原曲 173.198–213.198 秒（2:53.2–3:33.2，107.67 BPM，72 拍）；画面有三段 LED 配色自动切换和下方镜面反射，无参考视频的水印、时钟或 OSD 文字。
+选段为原曲 173.198–213.198 秒（2:53.2–3:33.2，107.67 BPM，72 拍）；画面有三段 LED 配色自动切换和下方镜面反射，无参考视频的水印、时钟或 OSD 文字。柱子已加细到 256 条；另有专为黑白投影做的灰度版 `led_bw`（不依赖色相，纯灰度、对比度略升）。
 
 ## 第四轮新增：七个方向，七支成片
 
@@ -87,8 +88,11 @@ python3 -m venv .venv
   --wav work/qinghuaci_climax.wav --features work/qinghuaci_features.npz \
   --loudness analysis/qinghuaci_loudness.json
 .venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw.json work/qinghuaci_climax.wav
 
 .venv/bin/python src/verify.py deliverables/ocean_wave_40s_1080p.mp4 analysis/verification_ocean.json
 .venv/bin/python src/verify.py deliverables/spectrum_bars_40s_1080p.mp4 analysis/verification_spectrum.json

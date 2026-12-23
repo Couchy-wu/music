@@ -24,15 +24,16 @@ from tidal_renderer import FPS, H, W, smoothstep
 
 
 class LedSpectrumScene(SoloBase):
-    NBARS = 160
+    NBARS = 256
     X0, X1 = 120, 1800
     BASE_Y = 690
     MAX_H = 380
     ROI_Y0 = BASE_Y - MAX_H - 8
     ROI_H = BASE_Y - ROI_Y0
-    BAR_GAP = 2.2
+    BAR_GAP = 1.4
 
-    def __init__(self, features_path: str | None = None):
+    def __init__(self, features_path: str | None = None, monochrome: bool = False):
+        self.monochrome = monochrome
         super().__init__(features_path=features_path)
         self.slot = (self.X1 - self.X0) / self.NBARS
         self.bar_x = self.X0 + (np.arange(self.NBARS, dtype=np.float32) + 0.5) * self.slot
@@ -124,11 +125,17 @@ class LedSpectrumScene(SoloBase):
         ]
         self.ice_rows = self._rows_from_stops(self.yfrac, stops2, cols2)
 
-        # A subtle LED-pixel grid.  Only brightness is modulated; the
-        # spectrum height stays continuous across the grid.
+        # Monochrome projection palette: dark base → mid grey → white-hot
+        # peak.  No hue is needed to read the bar height.
+        stops_m = [0.0, 0.12, 0.28, 0.48, 0.66, 0.80, 0.90, 0.96, 1.0]
+        grey_m = [16, 30, 58, 96, 142, 192, 228, 248, 255]
+        cols_m = [[v, v, v] for v in grey_m]
+        self.mono_rows = self._rows_from_stops(self.yfrac, stops_m, cols_m)
+
+        # With 256 narrow LED columns, use subtle row scanlines only: a 4px
+        # vertical grid would carve uneven gaps inside the 5px wide bars.
         yy = np.arange(self.ROI_H, dtype=np.int32)[:, None]
-        xx = np.arange(W, dtype=np.int32)[None, :]
-        self.led_gain = np.where((yy % 4 == 0) | (xx % 4 == 0), 0.86, 1.0).astype(np.float32)
+        self.led_gain = np.where(yy % 4 == 0, 0.88, 1.0).astype(np.float32)
         # Vertical shading: gently brighter at the top of every column.
         self.vshade = (0.82 + 0.24 * self.yfrac).astype(np.float32)  # [ROI_H,1]
 
@@ -235,20 +242,24 @@ class LedSpectrumScene(SoloBase):
         hx = np.where(self.xvalid, h[self.kx], 0.0).astype(np.float32)
         inside = self.yc <= hx[None, :]
 
-        w = self._theme_weights(t)
-        rainbow = self._rainbow_bgr(t)
-        rgb = np.zeros((self.ROI_H, W, 3), np.float32)
-        if w[0] > 0.001:
-            rgb += w[0] * self.thermal_rows[:, None, :]
-        if w[1] > 0.001:
-            rgb += w[1] * rainbow[None, :, :]
-        if w[2] > 0.001:
-            rgb += w[2] * self.ice_rows[:, None, :]
+        if self.monochrome:
+            rgb = np.empty((self.ROI_H, W, 3), np.float32)
+            rgb[:] = self.mono_rows[:, None, :]
+            rainbow = None
+        else:
+            w = self._theme_weights(t)
+            rainbow = self._rainbow_bgr(t)
+            rgb = np.zeros((self.ROI_H, W, 3), np.float32)
+            if w[0] > 0.001:
+                rgb += w[0] * self.thermal_rows[:, None, :]
+            if w[1] > 0.001:
+                rgb += w[1] * rainbow[None, :, :]
+            if w[2] > 0.001:
+                rgb += w[2] * self.ice_rows[:, None, :]
         rgb *= self.vshade[..., None]
-        # Filled areas use the whole slot; the rainbow/prism mode uses
-        # separated LED columns, exactly like a switchable LED controller.
-        coverage = np.where(self.xvalid[None, :],
-                            (w[0] + w[2]) + w[1] * self.x_on_cols[None, :], 0.0)
+        # All colour modes now use the same narrow, separated LED columns.
+        coverage = np.where(self.xvalid[None, :], self.x_on_cols[None, :], 0.0)
+        coverage = coverage.astype(np.float32)
         inside_cov = inside.astype(np.float32) * coverage
         rgb *= inside_cov[..., None]
         core = np.clip(rgb, 0.0, 255.0).astype(np.uint8)
@@ -274,10 +285,14 @@ class LedSpectrumScene(SoloBase):
             cv2.line(peak_mask, (xa, pty), (xb, pty), 255, 2, cv2.LINE_AA)
         if peak_mask.any():
             # Tint the cap with the current x/height colour, lifted to white.
-            peak_rgb = np.zeros((self.ROI_H, W, 3), np.float32)
-            peak_rgb += w[0] * self.thermal_rows[:, None, :]
-            peak_rgb += w[1] * rainbow[None, :, :]
-            peak_rgb += w[2] * self.ice_rows[:, None, :]
+            if self.monochrome:
+                peak_rgb = np.empty((self.ROI_H, W, 3), np.float32)
+                peak_rgb[:] = self.mono_rows[:, None, :]
+            else:
+                peak_rgb = np.zeros((self.ROI_H, W, 3), np.float32)
+                peak_rgb += w[0] * self.thermal_rows[:, None, :]
+                peak_rgb += w[1] * rainbow[None, :, :]
+                peak_rgb += w[2] * self.ice_rows[:, None, :]
             p8 = np.clip(peak_rgb * 0.55 + 255.0 * 0.45, 0, 255).astype(np.uint8)
             core[peak_mask > 0] = p8[peak_mask > 0]
 
@@ -308,6 +323,12 @@ class LedSpectrumScene(SoloBase):
                                                    (glitch.astype(np.float32) * 0.32).astype(np.uint8))
 
         self._draw_sparks(frame, t)
+        if self.monochrome:
+            grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            # A small contrast lift keeps the LED top edges legible on a
+            # greyscale projector, while the background stays deep black.
+            grey = np.clip((grey.astype(np.float32) - 5.0) * 1.06, 0.0, 255.0).astype(np.uint8)
+            frame = cv2.cvtColor(grey, cv2.COLOR_GRAY2BGR)
         frame = cv2.multiply(frame, self.vignette, scale=1.0 / 255.0)
         frame = self.add_grain(frame, f, 0.013)
         return self.finish_fades(frame, t)

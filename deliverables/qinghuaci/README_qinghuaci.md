@@ -5,14 +5,18 @@
 
 这版把参考里的视觉语言重新做成了 1080p 程序化场景：**没有抖音水印、没有手机时钟、没有「颜色:14」之类的 OSD 文字**；画面只保留 LED 频谱主体、发光粉尘、顶部峰值光点和下沿的镜面反射。
 
+> **2026-12-23 修订**：柱子从 160 条加细到 **256 条**（柱宽约 5.2 px），并新增专门为 **黑白投影** 优化的 `led_bw` 场景：高度由灰度渐变表达、无彩虹配色依赖、对比度更高。本次只重做了这个 LED 频谱效果，其他场景没有重渲染，C++ 代码没有改动。
+
 ## 成片
 
 | 文件 | 说明 |
 |---|---|
-| [qinghuaci_led_spectrum_40s_1080p.mp4](qinghuaci_led_spectrum_40s_1080p.mp4) | 成片：1920×1080 / 30 fps / 40.000 s / H.264 High@L4.2 / AAC 320 kb/s |
-| [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 12.42 秒的彩虹列模式封面 |
+| [qinghuaci_led_spectrum_40s_1080p.mp4](qinghuaci_led_spectrum_40s_1080p.mp4) | **彩色版（256 条细柱）**：1920×1080 / 30 fps / 40.000 s / H.264 High@L4.2 / AAC 320 kb/s |
+| [qinghuaci_led_spectrum_bw_40s_1080p.mp4](qinghuaci_led_spectrum_bw_40s_1080p.mp4) | **黑白投影版（256 条细柱）**：同样的时长/规格，纯灰度、无 hue 依赖 |
+| [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 彩色版 12.42 秒（彩虹列模式）封面 |
+| [poster_qinghuaci_led_bw.png](poster_qinghuaci_led_bw.png) | 黑白投影版 12.42 秒封面 |
 | [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
-| [SHA256SUMS](SHA256SUMS) | 上面三个文件的校验和 |
+| [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
 ## 音源与选段
 
@@ -29,10 +33,10 @@
 
 ## 画面设计
 
-`src/led_spectrum_scene.py`（场景名 `led`）：
+`src/led_spectrum_scene.py`（彩色场景名 `led`，黑白场景名 `led_bw`）：
 
-- 160 条对数频段 LED 柱，由 64 段 `v64` 插值得到，左右从低频→高频；
-- 每个柱子有白色顶帽、独立峰值保持短线、LED 4px 点阵栅格；节拍会有少量向上飘的脉冲光点；
+- **256 条**对数频段 LED 柱（初版 160 条），由 64 段 `v64` 插值得到，左右从低频→高频；槽宽 6.56 px，留 1.4 px 暗缝，柱宽约 5.2 px；
+- 每个柱子有白色顶帽、独立峰值保持短线、4px 行扫描线（配合细柱的 LED 质感）；节拍会有少量向上飘的脉冲光点；
 - 背景是黑场，带非常轻的蓝绿色舞台雾和底部反射光；柱体有柔光 bloom；
 - 频谱下方是从频谱本体镜像、模糊并逐渐淡出的倒影，模拟参考视频的发光台面反射；
 - 配色按段落自动切换（1 秒交叉淡化）：
@@ -42,18 +46,27 @@
   - `30.8–40 s`：回到热力渐变收尾，并在最后 1.3 秒淡出。
 - 画面没有文字、标题、水印、时钟或歌名；元数据里 title 为 `QINGHUACI — LED Spectrum Display (40s)`，artist 为 `周杰伦`。
 
+### 黑白投影优化
+
+`led_bw` 不是把彩色成片简单去色，而是从亮度层面重新绘制：
+
+- 所有柱子统一用**高度灰度渐变**（底部约 16/255，中段约 96–142，顶部白色 255），不依赖色相区分高低；
+- 仍保留 256 条细柱、白色顶帽、峰值短线、扫描线与倒影，但关掉三套彩色主题切换；
+- 全帧转为严格灰度（R=G=B），背景保持近黑，亮度对比略作提升（`(gray−5)×1.06`），方便黑白投影机输出；
+- 实测：封面像素 `max(R,G,B)−min(R,G,B) = 0`，全画面中位亮度约 2–3/255（黑场），高亮峰值接近 255。
+
 ## 校验
 
-`analysis/verification_qinghuaci_led.json`：**15/15 全部通过**。
+`analysis/verification_qinghuaci_led.json` 与 `analysis/verification_qinghuaci_led_bw.json`：**两支都 15/15 全部通过**。
 
 - 1920×1080、30 fps、1200 帧、40.000 s、PTS 规则
 - H.264 High@L4.2、yuv420p、BT.709
 - AAC-LC 48 kHz 双声道、约 −14 LUFS、true peak ≤ −1 dBTP
 - faststart，`moov` 在 `mdat` 前
 - title / artist 元数据存在
-- 与实际合用的 `work/qinghuaci_climax.wav` 比对：音画偏移 **0.0 ms**，相关系数 **0.999913**
+- 与实际合用的 `work/qinghuaci_climax.wav` 比对：两支的音画偏移均为 **0.0 ms**，相关系数均 **0.999913**
 - 全片 `ffmpeg -f null -` 解码无错误
-- 文件大小 25,916,902 B，视频码率 4.85 Mb/s
+- 彩色版 28,293,699 B / 5.33 Mb/s；黑白版 20,751,886 B / 3.82 Mb/s
 
 ## 复现
 
@@ -72,13 +85,17 @@
   --features work/qinghuaci_features.npz \
   --loudness analysis/qinghuaci_loudness.json
 
-# 3) 渲染成片
+# 3) 渲染成片：彩色细柱版 + 黑白投影版
 .venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw --render --workers 4 --crf 16 --preset slow
 
 # 4) 校验（verify.py 第 3 个参数是参考的 48 kHz 母带）
 .venv/bin/python src/verify.py \
   deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw.json work/qinghuaci_climax.wav
 ```
 
-`render_solo.py` 新增了 `--scene led`，并为它读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。
+`render_solo.py` 为 `led` 和 `led_bw` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。

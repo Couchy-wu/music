@@ -1,6 +1,6 @@
 {
   "file": "/Users/wunengfa/transmp3/deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4",
-  "size_bytes": 25916902,
+  "size_bytes": 28293699,
   "top_level_boxes": [
     "ftyp",
     "moov",
@@ -28,7 +28,7 @@
     "fps": 30.0,
     "stream_frames": 1200,
     "stream_duration_seconds": 40.0,
-    "bit_rate": 4850711,
+    "bit_rate": 5326031,
     "color_space": "bt709",
     "color_primaries": "bt709",
     "color_trc": "bt709",
