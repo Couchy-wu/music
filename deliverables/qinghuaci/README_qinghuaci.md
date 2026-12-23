@@ -1,0 +1,84 @@
+# 青花瓷 · LED 频谱（40 秒）
+
+新音源：`music/周杰伦-青花瓷.mp3`（原曲 237.2 秒）。
+参考效果：`music/4_1798022654.mp4`（黑暗场景里的横向 LED 频谱、按高度变色、彩虹列与镜面倒影）。
+
+这版把参考里的视觉语言重新做成了 1080p 程序化场景：**没有抖音水印、没有手机时钟、没有「颜色:14」之类的 OSD 文字**；画面只保留 LED 频谱主体、发光粉尘、顶部峰值光点和下沿的镜面反射。
+
+## 成片
+
+| 文件 | 说明 |
+|---|---|
+| [qinghuaci_led_spectrum_40s_1080p.mp4](qinghuaci_led_spectrum_40s_1080p.mp4) | 成片：1920×1080 / 30 fps / 40.000 s / H.264 High@L4.2 / AAC 320 kb/s |
+| [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 12.42 秒的彩虹列模式封面 |
+| [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
+| [SHA256SUMS](SHA256SUMS) | 上面三个文件的校验和 |
+
+## 音源与选段
+
+- 使用 `src/select_climax.py` 的同一套「能量 + 频谱质心 + 通量 + 色度新颖度 + 拍点对齐」选段逻辑，对青花瓷全曲分析：
+  - 选段：**173.198 → 213.198 秒**（原曲 2:53.2–3:33.2）
+  - 107.67 BPM，72 个拍点
+  - 40 秒里有冷色与暖色段，正好容纳多种 LED 配色
+- 音频流程和之前一样：48 kHz 双声道；0.35 s 淡入、1.3 s 淡出；按 EBU R128 调整约 −14 LUFS；
+  - 调整前 → 后：`−10.30 → −14.00 LUFS`，增益 **−3.70 dB**，true peak **−3.50 dBTP**
+  - 成片解码后的整体响度 **−14.03 LUFS**，true peak **−3.59 dBTP**
+- 原始 `work/climax.wav` / `work/features.npz` 没有改动，旧版极乐净土成片全部保留。
+- 选段 JSON / 曲线：[analysis/climax_selection_qinghuaci.json](../../analysis/climax_selection_qinghuaci.json) · [analysis/climax_selection_qinghuaci.png](../../analysis/climax_selection_qinghuaci.png)
+- 新音源的特征文件是 `work/qinghuaci_features.npz`（不进入 git），由 `src/prepare_track.py` 生成。
+
+## 画面设计
+
+`src/led_spectrum_scene.py`（场景名 `led`）：
+
+- 160 条对数频段 LED 柱，由 64 段 `v64` 插值得到，左右从低频→高频；
+- 每个柱子有白色顶帽、独立峰值保持短线、LED 4px 点阵栅格；节拍会有少量向上飘的脉冲光点；
+- 背景是黑场，带非常轻的蓝绿色舞台雾和底部反射光；柱体有柔光 bloom；
+- 频谱下方是从频谱本体镜像、模糊并逐渐淡出的倒影，模拟参考视频的发光台面反射；
+- 配色按段落自动切换（1 秒交叉淡化）：
+  - `0–10.4 s`：**热力渐变** — 底部深蓝→青→绿→金→橙，峰值越高的柱越暖（参考的「颜色4」气质）；
+  - `10.4–20.6 s`：**彩虹列** — 按横向位置从黄→青→蓝→紫→洋红的连续棱镜色谱（参考「颜色12/14」）；
+  - `20.6–30.8 s`：**冰蓝 / 粉白** — 深蓝底、青白中段、粉紫高峰（参考「颜色2」）；
+  - `30.8–40 s`：回到热力渐变收尾，并在最后 1.3 秒淡出。
+- 画面没有文字、标题、水印、时钟或歌名；元数据里 title 为 `QINGHUACI — LED Spectrum Display (40s)`，artist 为 `周杰伦`。
+
+## 校验
+
+`analysis/verification_qinghuaci_led.json`：**15/15 全部通过**。
+
+- 1920×1080、30 fps、1200 帧、40.000 s、PTS 规则
+- H.264 High@L4.2、yuv420p、BT.709
+- AAC-LC 48 kHz 双声道、约 −14 LUFS、true peak ≤ −1 dBTP
+- faststart，`moov` 在 `mdat` 前
+- title / artist 元数据存在
+- 与实际合用的 `work/qinghuaci_climax.wav` 比对：音画偏移 **0.0 ms**，相关系数 **0.999913**
+- 全片 `ffmpeg -f null -` 解码无错误
+- 文件大小 25,916,902 B，视频码率 4.85 Mb/s
+
+## 复现
+
+```bash
+# 1) 选 40 秒段（已生成可直接跳过）
+.venv/bin/python src/select_climax.py \
+  --input 'music/周杰伦-青花瓷.mp3' \
+  --json analysis/climax_selection_qinghuaci.json \
+  --plot analysis/climax_selection_qinghuaci.png
+
+# 2) 裁剪、去首尾、淡入淡出、响度归一化、提取特征
+.venv/bin/python src/prepare_track.py \
+  --input 'music/周杰伦-青花瓷.mp3' \
+  --selection analysis/climax_selection_qinghuaci.json \
+  --wav work/qinghuaci_climax.wav \
+  --features work/qinghuaci_features.npz \
+  --loudness analysis/qinghuaci_loudness.json
+
+# 3) 渲染成片
+.venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
+
+# 4) 校验（verify.py 第 3 个参数是参考的 48 kHz 母带）
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led.json work/qinghuaci_climax.wav
+```
+
+`render_solo.py` 新增了 `--scene led`，并为它读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。

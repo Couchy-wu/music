@@ -1,0 +1,31 @@
+{
+  "input": "music/周杰伦-青花瓷.mp3",
+  "selection": "analysis/climax_selection_qinghuaci.json",
+  "start_seconds": 173.198,
+  "end_seconds": 213.198,
+  "before": {
+    "input_i": "-10.30",
+    "input_tp": "0.20",
+    "input_lra": "2.00",
+    "input_thresh": "-20.34",
+    "output_i": "-13.68",
+    "output_tp": "-2.93",
+    "output_lra": "1.70",
+    "output_thresh": "-23.71",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.32"
+  },
+  "after": {
+    "input_i": "-14.00",
+    "input_tp": "-3.50",
+    "input_lra": "2.00",
+    "input_thresh": "-24.04",
+    "output_i": "-13.68",
+    "output_tp": "-2.93",
+    "output_lra": "1.70",
+    "output_thresh": "-23.71",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.32"
+  },
+  "gain_db": -3.7
+}

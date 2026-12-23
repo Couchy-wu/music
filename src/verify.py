@@ -49,7 +49,7 @@ def top_level_boxes(path: str) -> list[tuple[str, int]]:
     return boxes
 
 
-def probe(path: str) -> dict:
+def probe(path: str, wav_path: str = "work/climax.wav") -> dict:
     out: dict = {"file": os.path.abspath(path), "size_bytes": os.path.getsize(path)}
     boxes = top_level_boxes(path)
     out["top_level_boxes"] = [b[0] for b in boxes]
@@ -115,7 +115,6 @@ def probe(path: str) -> dict:
     out["audio"]["decoded_pcm_seconds"] = round(len(pcm) / 48000.0, 6)
     out["audio"]["decoded_peak_dbfs"] = round(float(20 * np.log10(np.max(np.abs(pcm)) + 1e-9)), 3)
 
-    wav_path = "work/climax.wav"
     if os.path.exists(wav_path):
         ref, sr = sf.read(wav_path, always_2d=True, dtype="float32")
         if sr == 48000 and ref.shape[1] == 2:
@@ -177,7 +176,8 @@ def probe(path: str) -> dict:
 def main() -> None:
     path = sys.argv[1] if len(sys.argv) > 1 else "deliverables/gokuraku_jodo_abyssal_bloom_40s_1080p.mp4"
     out_json = sys.argv[2] if len(sys.argv) > 2 else "analysis/verification.json"
-    report = probe(path)
+    wav_path = sys.argv[3] if len(sys.argv) > 3 else "work/climax.wav"
+    report = probe(path, wav_path)
     os.makedirs("analysis", exist_ok=True)
     with open(out_json, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2)

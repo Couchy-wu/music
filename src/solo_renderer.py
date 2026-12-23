@@ -73,9 +73,9 @@ def base_gradient(stops_v, stops_rgb, extra_blobs=()):
 
 
 class SoloBase:
-    def __init__(self):
+    def __init__(self, features_path=None):
         # Reuse the feature loader, palette and high-quality drawing helpers.
-        self.lib = TidalRenderer()
+        self.lib = TidalRenderer(features_path) if features_path else TidalRenderer()
         self.v64 = self.lib.v64
         self.energy = self.lib.energy
         self.bass_abs = self.lib.bass_abs

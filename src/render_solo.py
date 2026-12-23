@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import multiprocessing as mp
+import os
 import subprocess
 import sys
 import time
@@ -51,6 +52,9 @@ def _make_scene(name: str):
     if name == "voxel":
         from voxel_scene import VoxelPlanetScene
         return VoxelPlanetScene()
+    if name == "led":
+        from led_spectrum_scene import LedSpectrumScene
+        return LedSpectrumScene(os.environ.get("MUSICVIZ_FEATURES_PATH") or None)
     raise ValueError(name)
 
 
@@ -75,6 +79,7 @@ DEFAULTS = {
     "tunnel": "deliverables/forms/milkdrop_tunnel_40s_1080p.mp4",
     "ink": "deliverables/forms/ink_smoke_40s_1080p.mp4",
     "voxel": "deliverables/forms/voxel_planet_40s_1080p.mp4",
+    "led": "deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4",
 }
 
 META = {
@@ -138,6 +143,12 @@ META = {
         "-metadata", "album=Tidal Frequency Study — Other Forms",
         "-metadata", "comment=Procedural voxel planet whose terrain and lights react to the music.",
     ],
+    "led": [
+        "-metadata", "title=QINGHUACI — LED Spectrum Display (40s)",
+        "-metadata", "artist=周杰伦",
+        "-metadata", "album=Qinghuaci — LED Spectrum Study",
+        "-metadata", "comment=LED-style audio spectrum with glossy reflection; original procedural interpretation.",
+    ],
 }
 
 
@@ -153,7 +164,8 @@ def render_stills(scene, times, outdir):
         print(f"[still] {t:5.2f}s frame {f:4d} {time.time() - t0:.2f}s → {path}", flush=True)
 
 
-def encode(scene_name: str, scene, out_path: str, workers: int, crf: int, preset: str, limit: int | None):
+def encode(scene_name: str, scene, out_path: str, workers: int, crf: int, preset: str, limit: int | None,
+           audio_path: str = "work/climax.wav"):
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -164,7 +176,7 @@ def encode(scene_name: str, scene, out_path: str, workers: int, crf: int, preset
         ffmpeg, "-hide_banner", "-y", "-loglevel", "warning",
         "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
         "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-        "-i", "work/climax.wav",
+        "-i", audio_path,
         "-map", "0:v:0", "-map", "1:a:0",
         "-vf", (
             "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,"
@@ -232,7 +244,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--scene",
-        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel"],
+        choices=["ocean", "spectrum", "glass", "crystal", "terrain", "blackhole", "chrome", "tunnel", "ink", "voxel", "led"],
         required=True,
     )
     parser.add_argument("--stills", nargs="*", type=float, default=None)
@@ -243,18 +255,27 @@ def main():
     parser.add_argument("--crf", type=int, default=16)
     parser.add_argument("--preset", default="slow")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--features", default=None,
+                        help="npz feature file (currently used by the led scene)")
+    parser.add_argument("--audio", default=None,
+                        help="audio file for muxing (default: work/climax.wav)")
     args = parser.parse_args()
     if not args.stills and not args.render:
         parser.error("Choose --stills ... or --render")
     if args.render and args.scene == "ink" and args.workers > 1:
         print("[render] ink is a stateful feedback scene; using 1 worker.", flush=True)
         args.workers = 1
+    if args.scene == "led" and not args.features:
+        args.features = "work/qinghuaci_features.npz"
+    if args.features:
+        os.environ["MUSICVIZ_FEATURES_PATH"] = str(Path(args.features).resolve())
+    audio = args.audio or ("work/qinghuaci_climax.wav" if args.scene == "led" else "work/climax.wav")
     scene = _make_scene(args.scene)
     if args.stills:
         render_stills(scene, args.stills, args.outdir)
     if args.render:
         encode(args.scene, scene, args.output or DEFAULTS[args.scene], args.workers,
-               args.crf, args.preset, args.limit)
+               args.crf, args.preset, args.limit, audio)
 
 
 if __name__ == "__main__":

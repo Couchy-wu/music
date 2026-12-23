@@ -1,6 +1,17 @@
-# 极乐净土 · 音频频谱视觉化项目
+# 音乐频谱视觉化项目（极乐净土 + 青花瓷）
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
+
+## 最新：青花瓷 · LED 频谱（40 秒）
+
+音源 [music/周杰伦-青花瓷.mp3](music/周杰伦-青花瓷.mp3)，按参考视频 `music/4_1798022654.mp4` 的暗场 LED 频谱 / 彩虹列 / 冰蓝 / 镜面倒影效果，重新制作了 40 秒 1080p 成片：
+
+- [青花瓷 LED 频谱成片](deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4)
+- [封面（彩虹列模式）](deliverables/qinghuaci/poster_qinghuaci_led.png)
+- [40 秒母带 WAV](deliverables/qinghuaci/qinghuaci_climax_40s.wav)
+- [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
+
+选段为原曲 173.198–213.198 秒（2:53.2–3:33.2，107.67 BPM，72 拍）；画面有三段 LED 配色自动切换和下方镜面反射，无参考视频的水印、时钟或 OSD 文字。
 
 ## 第四轮新增：七个方向，七支成片
 
@@ -68,6 +79,16 @@ python3 -m venv .venv
 .venv/bin/python src/render_solo.py --scene crystal --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene voxel --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene ink --render --workers 1 --crf 16 --preset slow
+
+# 青花瓷 LED 频谱（选段 / 母带 / 特征 / 成片）
+.venv/bin/python src/prepare_track.py \
+  --input music/周杰伦-青花瓷.mp3 \
+  --selection analysis/climax_selection_qinghuaci.json \
+  --wav work/qinghuaci_climax.wav --features work/qinghuaci_features.npz \
+  --loudness analysis/qinghuaci_loudness.json
+.venv/bin/python src/render_solo.py --scene led --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/verify.py deliverables/qinghuaci/qinghuaci_led_spectrum_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led.json work/qinghuaci_climax.wav
 
 .venv/bin/python src/verify.py deliverables/ocean_wave_40s_1080p.mp4 analysis/verification_ocean.json
 .venv/bin/python src/verify.py deliverables/spectrum_bars_40s_1080p.mp4 analysis/verification_spectrum.json

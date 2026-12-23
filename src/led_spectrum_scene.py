@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""LED SPECTRUM — a glowing LED-wall equaliser, inspired by the reference clip.
+
+The look borrows the reference video's visual grammar (a long LED spectrum
+panel on a dark stage, colour-by-height "thermal" fills, rainbow columns and
+an ice-blue phase, plus a glossy mirror reflection), while all pixels are
+generated procedurally.  No recording watermark, clock, colour number or
+song-specific text is drawn.
+
+It reads its own feature file through SoloBase(features_path=...), so the
+original 极乐净土 assets remain untouched when this scene is rendered for a
+different song.
+"""
+
+from __future__ import annotations
+
+import math
+
+import cv2
+import numpy as np
+
+from solo_renderer import SoloBase, add_gaussian_mask, base_gradient
+from tidal_renderer import FPS, H, W, smoothstep
+
+
+class LedSpectrumScene(SoloBase):
+    NBARS = 160
+    X0, X1 = 120, 1800
+    BASE_Y = 690
+    MAX_H = 380
+    ROI_Y0 = BASE_Y - MAX_H - 8
+    ROI_H = BASE_Y - ROI_Y0
+    BAR_GAP = 2.2
+
+    def __init__(self, features_path: str | None = None):
+        super().__init__(features_path=features_path)
+        self.slot = (self.X1 - self.X0) / self.NBARS
+        self.bar_x = self.X0 + (np.arange(self.NBARS, dtype=np.float32) + 0.5) * self.slot
+        self._setup_features()
+        self._setup_background()
+        self._setup_colours()
+        self._setup_sparks()
+
+    # --------------------------------------------------------------- features
+    def _setup_features(self):
+        n = self.n_frames
+        dst = np.linspace(0.0, 63.0, self.NBARS, dtype=np.float32)
+        src = np.arange(64, dtype=np.float32)
+        self.v160 = np.empty((self.NBARS, n), dtype=np.float32)
+        for fi in range(n):
+            self.v160[:, fi] = np.interp(dst, src, self.v64[:, fi])
+        self.vis160 = np.clip((self.v160 - 0.06) / 0.90, 0.0, 1.0) ** 0.92
+        self.peaks = np.empty_like(self.vis160)
+        cur = np.zeros(self.NBARS, dtype=np.float32)
+        for fi in range(n):
+            cur = np.maximum(cur - 0.0085,
+                             self.vis160[:, fi] * (0.90 + 0.12 * float(self.energy[fi])))
+            self.peaks[:, fi] = cur
+        self.yc = (self.BASE_Y - np.arange(self.ROI_Y0, self.BASE_Y,
+                                           dtype=np.float32))[:, None]  # [ROI_H,1]
+        self.yfrac = np.clip(self.yc / float(self.MAX_H), 0.0, 1.0)
+        xs = np.arange(W, dtype=np.float32) + 0.5
+        u = (xs - self.X0) / self.slot
+        self.kx = np.clip(np.floor(u).astype(np.int32), 0, self.NBARS - 1)
+        self.xvalid = (u >= 0.0) & (u < self.NBARS)
+        in_bar = (u - np.floor(u)) * self.slot
+        self.x_on_cols = self.xvalid & (in_bar < self.slot - self.BAR_GAP)
+        self.x_norm = np.clip((xs - self.X0) / (self.X1 - self.X0), 0.0, 1.0)
+
+    # ------------------------------------------------------------- background
+    def _setup_background(self):
+        rgb, u, v = base_gradient(
+            [0.0, 0.40, 0.67, 0.85, 1.0],
+            [
+                [0.002, 0.003, 0.007],
+                [0.004, 0.007, 0.014],
+                [0.007, 0.012, 0.026],
+                [0.009, 0.015, 0.028],
+                [0.003, 0.004, 0.009],
+            ],
+            extra_blobs=[
+                ([0.006, 0.040, 0.065], 0.50, 0.65, 0.37, 0.14, 0.88),
+                ([0.026, 0.010, 0.045], 0.18, 0.48, 0.24, 0.27, 0.62),
+                ([0.008, 0.028, 0.042], 0.82, 0.48, 0.24, 0.27, 0.62),
+            ],
+        )
+        rgb = np.clip(rgb, 0.0, 1.0)
+        self.bg = np.ascontiguousarray((rgb[..., ::-1] * 255.0).astype(np.uint8))
+        self.amb_lh = add_gaussian_mask([0.020, 0.110, 0.150], 0.50, 0.655, 0.46, 0.085, 1.0)
+        self.amb_lw = add_gaussian_mask([0.110, 0.035, 0.140], 0.18, 0.48, 0.26, 0.24, 1.0)
+        self.amb_rw = add_gaussian_mask([0.030, 0.065, 0.130], 0.82, 0.48, 0.26, 0.24, 1.0)
+
+        # A quiet glossy-throat band below the panel, like the illuminated
+        # shelf in the reference.
+        self.amb_floor = add_gaussian_mask([0.090, 0.045, 0.095], 0.50, 0.86,
+                                          0.30, 0.075, 1.0)
+
+    # ---------------------------------------------------------------- palettes
+    @staticmethod
+    def _rows_from_stops(yfrac, stops, colours_rgb):
+        cols = np.asarray(colours_rgb, dtype=np.float32) / 255.0
+        out = np.empty((yfrac.shape[0], 3), dtype=np.float32)
+        for c in range(3):
+            out[:, c] = np.interp(yfrac[:, 0], stops, cols[:, c])
+        # RGB -> BGR once; interp needs the RGB stops above.
+        return out[:, ::-1].copy() * 255.0
+
+    def _setup_colours(self):
+        # Theme 0: thermal / height-coloured "colour 4" look.
+        stops0 = [0.0, 0.10, 0.23, 0.40, 0.56, 0.70, 0.84, 0.93, 1.0]
+        cols0 = [
+            [4, 10, 52], [12, 42, 160], [8, 115, 235], [0, 190, 238],
+            [65, 220, 160], [190, 232, 70], [255, 203, 54],
+            [255, 140, 42], [255, 228, 175],
+        ]
+        self.thermal_rows = self._rows_from_stops(self.yfrac, stops0, cols0)
+
+        # Theme 2: ice / magenta-tipped columns, like "colour 2".
+        stops2 = [0.0, 0.16, 0.34, 0.50, 0.64, 0.77, 0.88, 0.96, 1.0]
+        cols2 = [
+            [8, 13, 60], [20, 45, 170], [20, 90, 235], [15, 160, 255],
+            [80, 200, 255], [185, 150, 255], [255, 105, 215],
+            [255, 185, 235], [255, 246, 252],
+        ]
+        self.ice_rows = self._rows_from_stops(self.yfrac, stops2, cols2)
+
+        # A subtle LED-pixel grid.  Only brightness is modulated; the
+        # spectrum height stays continuous across the grid.
+        yy = np.arange(self.ROI_H, dtype=np.int32)[:, None]
+        xx = np.arange(W, dtype=np.int32)[None, :]
+        self.led_gain = np.where((yy % 4 == 0) | (xx % 4 == 0), 0.86, 1.0).astype(np.float32)
+        # Vertical shading: gently brighter at the top of every column.
+        self.vshade = (0.82 + 0.24 * self.yfrac).astype(np.float32)  # [ROI_H,1]
+
+    # ------------------------------------------------------------- rainbow x
+    def _rainbow_bgr(self, t: float) -> np.ndarray:
+        # Fast, smooth 12-ish-colour rainbow; the slow phase shift keeps it alive.
+        hue = (self.x_norm * 0.96 + 0.015 + 0.012 * t) % 1.0
+        hsv = np.empty((W, 1, 3), dtype=np.uint8)
+        hsv[:, 0, 0] = np.round(hue * 179.0).astype(np.uint8)
+        hsv[:, 0, 1] = 238
+        hsv[:, 0, 2] = 255
+        return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)[:, 0, :].astype(np.float32)
+
+    @staticmethod
+    def _theme_weights(t: float) -> np.ndarray:
+        sections = [(0.0, 10.4, 0), (10.4, 20.6, 1), (20.6, 30.8, 2), (30.8, 40.0, 0)]
+        blend = 1.0
+        w = np.zeros(3, dtype=np.float32)
+        for i, (a, b, theme) in enumerate(sections):
+            lo = a - blend * 0.5 if i > 0 else -1.0
+            hi = b + blend * 0.5 if i < len(sections) - 1 else 100.0
+            ramp_in = np.clip((t - lo) / blend, 0.0, 1.0)
+            ramp_out = np.clip((hi - t) / blend, 0.0, 1.0)
+            w[theme] += float(smoothstep(ramp_in) * smoothstep(ramp_out))
+        total = float(w.sum())
+        if total > 0:
+            w /= total
+        return w
+
+    # ----------------------------------------------------------------- sparks
+    def _setup_sparks(self):
+        rng = np.random.default_rng(20261223)
+        self.spark_events = []
+        for beat, strength in zip(self.beats, self.beat_strength):
+            f0 = int(np.clip(round(float(beat) * FPS), 0, self.n_frames - 1))
+            n = int(round(5 + 12 * float(strength)))
+            ks = rng.integers(0, self.NBARS, n)
+            x0 = self.bar_x[ks].astype(np.float32) + rng.uniform(-3.0, 3.0, n).astype(np.float32)
+            h0 = (8.0 + (self.MAX_H - 8.0) * self.vis160[ks, f0] *
+                  (0.90 + 0.12 * float(self.energy[f0])) + 9.0 * float(strength))
+            y0 = self.BASE_Y - h0 - rng.uniform(4.0, 14.0, n).astype(np.float32)
+            vx = rng.uniform(-38.0, 38.0, n).astype(np.float32)
+            vy = rng.uniform(-155.0, -42.0, n).astype(np.float32)
+            lives = rng.uniform(0.45, 1.25, n).astype(np.float32)
+            delays = rng.uniform(0.0, 0.08, n).astype(np.float32)
+            sizes = rng.integers(1, 4, n).astype(np.int32)
+            self.spark_events.append(
+                (float(beat), float(strength), x0, y0, vx, vy, lives, delays, sizes)
+            )
+
+    def _draw_sparks(self, frame, t):
+        mask = np.zeros((H, W), np.uint8)
+        any_on = False
+        for beat, strength, x0s, y0s, vxs, vys, lives, delays, sizes in self.spark_events:
+            elapsed = t - beat
+            if elapsed <= 0.0 or elapsed > 1.4:
+                continue
+            for j in range(len(x0s)):
+                d = elapsed - float(delays[j])
+                life = float(lives[j])
+                if d <= 0.0 or d >= life:
+                    continue
+                prog = d / life
+                x = float(x0s[j]) + float(vxs[j]) * d
+                y = float(y0s[j]) + float(vys[j]) * d + 58.0 * d * d
+                dp = max(0.0, d - 0.035)
+                xp = float(x0s[j]) + float(vxs[j]) * dp
+                yp = float(y0s[j]) + float(vys[j]) * dp + 58.0 * dp * dp
+                alpha = (1.0 - prog) ** 1.5 * strength
+                if alpha < 0.04 or not (2 <= x < W - 2 and 2 <= y < H - 2):
+                    continue
+                val = int(np.clip(alpha * 255.0, 0, 255))
+                cv2.line(mask, (int(xp), int(yp)), (int(x), int(y)), int(val * 0.55),
+                         int(sizes[j]), cv2.LINE_AA)
+                cv2.circle(mask, (int(x), int(y)), int(sizes[j]), val, -1, cv2.LINE_AA)
+                any_on = True
+        if any_on:
+            self.lib._add_mask(frame, mask, 0, W, gain=0.86, white=0.38)
+            self.lib._add_glow_mask(frame, mask, 0, W, gain=0.56, sigma=4.5, white=0.12)
+
+    # ------------------------------------------------------------------ frame
+    def _bar_heights(self, f, pulse):
+        return np.minimum(
+            8.0 + (self.MAX_H - 8.0) * self.vis160[:, f] *
+            (0.90 + 0.12 * float(self.energy[f])) + 9.0 * pulse,
+            self.MAX_H + 4.0,
+        ).astype(np.float32)
+
+    def frame(self, f: int) -> np.ndarray:
+        f = int(np.clip(f, 0, self.n_frames - 1))
+        t = f / FPS
+        e = float(self.energy[f])
+        bass = float(self.bass_abs[f])
+        mid = float(self.mid_abs[f])
+        pulse = self.beat_pulse(t)
+        frame = self.bg.copy()
+        frame = cv2.addWeighted(frame, 1.0, self.amb_lh, 0.08 + 0.16 * e + 0.10 * pulse, 0)
+        frame = cv2.addWeighted(frame, 1.0, self.amb_lw, 0.06 + 0.12 * mid, 0)
+        frame = cv2.addWeighted(frame, 1.0, self.amb_rw, 0.06 + 0.12 * bass, 0)
+        frame = cv2.addWeighted(frame, 1.0, self.amb_floor,
+                                0.05 + 0.14 * e + 0.12 * pulse, 0)
+
+        h = self._bar_heights(f, pulse)
+        hx = np.where(self.xvalid, h[self.kx], 0.0).astype(np.float32)
+        inside = self.yc <= hx[None, :]
+
+        w = self._theme_weights(t)
+        rainbow = self._rainbow_bgr(t)
+        rgb = np.zeros((self.ROI_H, W, 3), np.float32)
+        if w[0] > 0.001:
+            rgb += w[0] * self.thermal_rows[:, None, :]
+        if w[1] > 0.001:
+            rgb += w[1] * rainbow[None, :, :]
+        if w[2] > 0.001:
+            rgb += w[2] * self.ice_rows[:, None, :]
+        rgb *= self.vshade[..., None]
+        # Filled areas use the whole slot; the rainbow/prism mode uses
+        # separated LED columns, exactly like a switchable LED controller.
+        coverage = np.where(self.xvalid[None, :],
+                            (w[0] + w[2]) + w[1] * self.x_on_cols[None, :], 0.0)
+        inside_cov = inside.astype(np.float32) * coverage
+        rgb *= inside_cov[..., None]
+        core = np.clip(rgb, 0.0, 255.0).astype(np.uint8)
+        core = (core.astype(np.float32) * self.led_gain[..., None]).astype(np.uint8)
+
+        # White-hot top edge on each column, plus small detached peak dashes.
+        depth = hx[None, :] - self.yc
+        top_m = inside & (depth < 2.0) & (coverage > 0.25)
+        if top_m.any():
+            cf = core.astype(np.float32)
+            cf[top_m] = np.clip(cf[top_m] * 0.30 + 255.0 * 0.70, 0, 255)
+            core = cf.astype(np.uint8)
+        peak_mask = np.zeros((self.ROI_H, W), np.uint8)
+        for k in range(self.NBARS):
+            ph = 8.0 + (self.MAX_H - 8.0) * float(self.peaks[k, f])
+            if ph <= float(h[k]) + 10.0:
+                continue
+            pty = int(round(self.BASE_Y - ph - 5.0)) - self.ROI_Y0
+            if not (2 < pty < self.ROI_H - 2):
+                continue
+            xa = int(round(self.bar_x[k] - 2.5))
+            xb = int(round(self.bar_x[k] + 2.5))
+            cv2.line(peak_mask, (xa, pty), (xb, pty), 255, 2, cv2.LINE_AA)
+        if peak_mask.any():
+            # Tint the cap with the current x/height colour, lifted to white.
+            peak_rgb = np.zeros((self.ROI_H, W, 3), np.float32)
+            peak_rgb += w[0] * self.thermal_rows[:, None, :]
+            peak_rgb += w[1] * rainbow[None, :, :]
+            peak_rgb += w[2] * self.ice_rows[:, None, :]
+            p8 = np.clip(peak_rgb * 0.55 + 255.0 * 0.45, 0, 255).astype(np.uint8)
+            core[peak_mask > 0] = p8[peak_mask > 0]
+
+        # Full-frame layer localises all glow/blur work cleanly.
+        layer = np.zeros((H, W, 3), np.uint8)
+        layer[self.ROI_Y0:self.BASE_Y] = core
+        glow1 = cv2.GaussianBlur(layer, (0, 0), 6.0)
+        glow2 = cv2.GaussianBlur(layer, (0, 0), 22.0)
+        frame = cv2.addWeighted(frame, 1.0, glow1, 0.50 + 0.10 * pulse, 0)
+        frame = cv2.addWeighted(frame, 1.0, glow2, 0.42 + 0.08 * e, 0)
+        frame[self.ROI_Y0:self.BASE_Y] = cv2.add(
+            frame[self.ROI_Y0:self.BASE_Y], core
+        )
+
+        # Glossy-mirror reflection under the panel.
+        # Mirror the whole height so tall bars never end in a horizontal cut.
+        src = core[::-1]
+        refl = cv2.GaussianBlur(src, (0, 0), 3.2).astype(np.float32)
+        yy = np.linspace(1.0, 0.0, src.shape[0], dtype=np.float32)
+        refl *= (yy ** 1.55 * 0.30)[:, None, None]
+        refl = np.clip(refl, 0, 255).astype(np.uint8)
+        y0 = self.BASE_Y + 8
+        y1 = min(H, y0 + refl.shape[0])
+        frame[y0:y1] = cv2.add(frame[y0:y1], refl[: y1 - y0])
+        # Extra soft front edge / shelf glint, tinted by the energy.
+        glitch = cv2.GaussianBlur(refl[: min(70, refl.shape[0])], (0, 0), 11.0)
+        frame[y0:y0 + glitch.shape[0]] = cv2.add(frame[y0:y0 + glitch.shape[0]],
+                                                   (glitch.astype(np.float32) * 0.32).astype(np.uint8))
+
+        self._draw_sparks(frame, t)
+        frame = cv2.multiply(frame, self.vignette, scale=1.0 / 255.0)
+        frame = self.add_grain(frame, f, 0.013)
+        return self.finish_fades(frame, t)
