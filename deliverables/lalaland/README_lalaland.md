@@ -22,6 +22,7 @@
 - [选段 JSON](../../analysis/climax_selection_lalaland.json) · [选段图](../../analysis/climax_selection_lalaland.png)
 - [响度测量](../../analysis/lalaland_loudness.json)
 - [40 秒节拍分析](../../analysis/lalaland_dance_40s_analysis.json)
+- [40 秒高潮 MP3](city_of_stars_climax_40s.mp3) · [完整版 MP3](../../music/Lalaland_-_city_of_stars_full.mp3)
 - [舞蹈版校验报告](../../analysis/verification_city_of_stars_sheet_dance_40s_dance_1080p.json) · [初版校验](../../analysis/verification_city_of_stars_sheet_dance_40s_1080p.json)
 
 验证：**1200 帧 / 30 fps / 40.000 s**，H.264 High@L4.2、1920×1080、yuv420p、BT.709、AAC 48 kHz 立体声、faststart、元数据齐全、全片解码无错误；`all_checks_pass: true`。舞蹈版文件大小 18,553,370 B / 3.42 Mb/s；初版 18,464,610 B / 3.40 Mb/s。16 个舞姿 alpha 在 `assets/lalaland_dancer_poses/`。

@@ -10,6 +10,7 @@
 
 - [City of Stars · 40 秒高潮 · 1080p 节拍舞蹈版](deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_dance_30fps.mp4)
 - [5.65 秒跳跃峰值封面](deliverables/lalaland/poster_city_of_stars_sheet_dance_40s_dance.png)
+- 音频：[40 秒高潮 MP3](deliverables/lalaland/city_of_stars_climax_40s.mp3) · [完整版 MP3](music/Lalaland_-_city_of_stars_full.mp3)
 - [选段信息](analysis/climax_selection_lalaland.json) · [制作与校验说明](deliverables/lalaland/README_lalaland.md)
 
 初版 40 秒单姿态版、早期 98 秒竖屏版（1080×2336）和 592×1280 同尺寸版仍保存在 [deliverables/lalaland](deliverables/lalaland/README_lalaland.md)。没有复刻抖音界面、账号水印、点赞评论或手机状态栏。
