@@ -14,6 +14,7 @@
 | [poster_gechangzuguo_led_256_dense_v2.png](poster_gechangzuguo_led_256_dense_v2.png) | 彩色版 4.80 秒高音段封面 |
 | [poster_gechangzuguo_led_bw_256_dense_v2.png](poster_gechangzuguo_led_bw_256_dense_v2.png) | 黑白版 4.80 秒高音段封面 |
 | [gechangzuguo_climax_40s.wav](gechangzuguo_climax_40s.wav) | 40 秒 48 kHz / 16-bit 立体声母带 |
+| [gechangzuguo_climax_40s.mp3](gechangzuguo_climax_40s.mp3) | 40 秒高潮音频，320 kbps / 48 kHz / 立体声 MP3 |
 | [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
 ## 选段与音频

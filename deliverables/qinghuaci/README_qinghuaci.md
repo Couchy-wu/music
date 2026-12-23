@@ -52,6 +52,7 @@
 | [poster_qinghuaci_led_256_dense_v2.png](poster_qinghuaci_led_256_dense_v2.png) | 256 条柱彩色高音密集 v2 的 37.23 秒封面 |
 | [poster_qinghuaci_led_bw_256_dense_v2.png](poster_qinghuaci_led_bw_256_dense_v2.png) | 256 条柱黑白高音密集 v2 的 37.23 秒封面 |
 | [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
+| [qinghuaci_climax_40s.mp3](qinghuaci_climax_40s.mp3) | 40 秒高潮音频，320 kbps / 48 kHz / 立体声 MP3 |
 | [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
 ## 音源与选段
