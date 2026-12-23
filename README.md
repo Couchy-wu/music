@@ -4,16 +4,15 @@
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
 
-## 最新：City of Stars · 五线谱在跳舞（竖屏，98 秒）
+## 最新：City of Stars · 五线谱在跳舞（40 秒高潮 · 1080p）
 
-根据 [`music/la_la_land_-_city_of_stars_for_piano.pdf`](music/la_la_land_-_city_of_stars_for_piano.pdf) 的 3 页钢琴谱和 [`music/Lalaland_-_city_of_stars_(mp3.pm).m4a`](<music/Lalaland_-_city_of_stars_(mp3.pm).m4a>) 的完整音频，制作了参考 `music/12_1798031588.mp4` 风格的竖屏五线谱视频：连续滚动的谱表、沿小节行走并在拍点跃起的舞者剪影、随节拍变化的聚光、彩色小节高亮，以及从奶油金过渡到紫色落日的色调。
+根据 [`music/la_la_land_-_city_of_stars_for_piano.pdf`](music/la_la_land_-_city_of_stars_for_piano.pdf) 的 3 页钢琴谱和 [`music/Lalaland_-_city_of_stars_(mp3.pm).m4a`](<music/Lalaland_-_city_of_stars_(mp3.pm).m4a>) 的 40 秒高潮段（40.031–80.031 秒，107.67 BPM）制作。成片为 **1920×1080 / 30 fps / 1200 帧 / 40.000 s / H.264 High@L4.2 / AAC 320k**；画面**只显示当前播放的一行五线谱**，舞者会在每个拍点向上跳起（约 80–106 px），并带彩色小节高亮和节拍聚光。
 
-- [City of Stars · 五线谱在跳舞 · 主成片（1080×2336）](deliverables/lalaland/city_of_stars_sheet_dance_1080x2336_30fps.mp4)
-- [City of Stars · 与参考录屏同尺寸（592×1280）](deliverables/lalaland/city_of_stars_sheet_dance_592x1280_30fps.mp4)
-- 封面：[20.00 秒画面](deliverables/lalaland/poster_city_of_stars_sheet_dance.png) · [片头标题](deliverables/lalaland/poster_city_of_stars_sheet_dance_title.png)
-- [制作与校验说明](deliverables/lalaland/README_lalaland.md)
+- [City of Stars · 40 秒高潮 · 1080p 成片](deliverables/lalaland/city_of_stars_sheet_dance_1920x1080_40s_30fps.mp4)
+- [5.65 秒跳跃峰值封面](deliverables/lalaland/poster_city_of_stars_sheet_dance_1080p_40s.png)
+- [选段信息](analysis/climax_selection_lalaland.json) · [制作与校验说明](deliverables/lalaland/README_lalaland.md)
 
-成片 1080×2336 / 30 fps / 98.367 s / H.264 + AAC 44.1k 立体声；没有复刻抖音界面、账号水印、点赞评论或手机状态栏。
+早期 98 秒竖屏版（1080×2336）和 592×1280 同尺寸版仍保存在 [deliverables/lalaland](deliverables/lalaland/README_lalaland.md)。没有复刻抖音界面、账号水印、点赞评论或手机状态栏。
 
 ## 歌唱祖国 · LED 频谱（40 秒）
 

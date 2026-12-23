@@ -156,42 +156,68 @@ FONT_CHINESE = "/System/Library/Fonts/Supplemental/Songti.ttc"
 
 
 def draw_tracked(draw: ImageDraw.ImageDraw, y: int, text: str, font,
-                 fill, tracking: float = 0.0) -> None:
+                 fill, tracking: float = 0.0, center_x: float | None = None) -> None:
     widths = [draw.textlength(ch, font=font) for ch in text]
     total = sum(widths) + tracking * max(0, len(text) - 1)
-    x = (W - total) / 2.0
+    x = (W * 0.5 if center_x is None else center_x) - total / 2.0
     for ch, w in zip(text, widths):
         draw.text((x, y), ch, font=font, fill=fill, anchor="la")
         x += w + tracking
 
 
-def build_title_alpha() -> np.ndarray:
-    """RGBA title card used during the first seconds."""
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+def build_title_alpha(width: int = W, height: int = H) -> np.ndarray:
+    """RGBA title card used during the first seconds (portrait or landscape)."""
+    w, h = width, height
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     dark = (42, 30, 33, 255)
     gold = (150, 92, 47, 255)
     soft = (103, 83, 74, 255)
 
+    if w > h:
+        # 1920×1080 landscape title: a compact, wide-screen version of the
+        # portrait card, centred vertically.
+        draw_tracked(d, 208, "LA LA LAND", _font(FONT_SERIF, 68, 4),
+                     gold, tracking=4.0, center_x=w / 2)
+        d.text((w / 2, 360), "City of Stars", font=_font(FONT_DIDOT, 148, 1),
+               fill=dark, anchor="mm")
+        d.line([(w / 2 - 240, 453), (w / 2 - 27, 453)], fill=gold, width=2)
+        d.line([(w / 2 + 27, 453), (w / 2 + 240, 453)], fill=gold, width=2)
+        d.polygon([(w / 2, 441), (w / 2 + 11, 454),
+                   (w / 2, 467), (w / 2 - 11, 454)], fill=gold)
+        d.text((w / 2, 525), "爱 乐 之 城", font=_font(FONT_CHINESE, 40, 3),
+               fill=soft, anchor="mm")
+        draw_tracked(d, 586, "A PIANO SHEET DANCE", _font(FONT_SERIF, 30, 2),
+                     dark, tracking=7.0, center_x=w / 2)
+        draw_tracked(d, 642, "五线谱，在跳舞", _font(FONT_CHINESE, 34, 3),
+                     gold, tracking=4.0, center_x=w / 2)
+        d.line([(w / 2 - 210, 716), (w / 2 + 210, 716)],
+               fill=(170, 127, 86, 160), width=1)
+        d.text((w / 2, 752), "Music by Justin Hurwitz   ·   Piano arrangement by RowanMusic",
+               font=_font(FONT_SERIF, 25, 0), fill=soft, anchor="mm")
+        d.text((w / 2, 793), "Tempo 105 BPM   ·   Swing", font=_font(FONT_SERIF, 25, 0),
+               fill=soft, anchor="mm")
+        return np.asarray(img).astype(np.float32) / 255.0
+
     draw_tracked(d, 558, "LA LA LAND", _font(FONT_SERIF, 88, 4),
-                 gold, tracking=2.0)
-    d.text((W / 2, 743), "City of Stars", font=_font(FONT_DIDOT, 186, 1),
+                 gold, tracking=2.0, center_x=w / 2)
+    d.text((w / 2, 743), "City of Stars", font=_font(FONT_DIDOT, 186, 1),
            fill=dark, anchor="mm")
-    d.line([(W / 2 - 250, 862), (W / 2 - 26, 862)], fill=gold, width=2)
-    d.line([(W / 2 + 26, 862), (W / 2 + 250, 862)], fill=gold, width=2)
-    d.polygon([(W / 2, 854), (W / 2 + 11, 867),
-               (W / 2, 880), (W / 2 - 11, 867)], fill=gold)
-    d.text((W / 2, 950), "爱 乐 之 城", font=_font(FONT_CHINESE, 54, 3),
+    d.line([(w / 2 - 250, 862), (w / 2 - 26, 862)], fill=gold, width=2)
+    d.line([(w / 2 + 26, 862), (w / 2 + 250, 862)], fill=gold, width=2)
+    d.polygon([(w / 2, 854), (w / 2 + 11, 867),
+               (w / 2, 880), (w / 2 - 11, 867)], fill=gold)
+    d.text((w / 2, 950), "爱 乐 之 城", font=_font(FONT_CHINESE, 54, 3),
            fill=soft, anchor="mm")
     draw_tracked(d, 1040, "A PIANO SHEET DANCE", _font(FONT_SERIF, 36, 2),
-                 dark, tracking=8.0)
+                 dark, tracking=8.0, center_x=w / 2)
     draw_tracked(d, 1120, "五线谱，在跳舞", _font(FONT_CHINESE, 40, 3),
-                 gold, tracking=4.0)
-    d.line([(W / 2 - 160, 1220), (W / 2 + 160, 1220)],
+                 gold, tracking=4.0, center_x=w / 2)
+    d.line([(w / 2 - 160, 1220), (w / 2 + 160, 1220)],
            fill=(170, 127, 86, 160), width=1)
-    d.text((W / 2, 1262), "Music by Justin Hurwitz   ·   Piano arrangement by RowanMusic",
+    d.text((w / 2, 1262), "Music by Justin Hurwitz   ·   Piano arrangement by RowanMusic",
            font=_font(FONT_SERIF, 30, 0), fill=soft, anchor="mm")
-    d.text((W / 2, 1310), "Tempo 105 BPM   ·   Swing",
+    d.text((w / 2, 1310), "Tempo 105 BPM   ·   Swing",
            font=_font(FONT_SERIF, 30, 0), fill=soft, anchor="mm")
     return np.asarray(img).astype(np.float32) / 255.0
 
@@ -201,8 +227,9 @@ class SheetDanceScene:
     def __init__(self, pdf_path: str = PDF_DEFAULT,
                  features_path: str = FEATURES_DEFAULT,
                  dancer_mask_path: str = DANCER_MASK_DEFAULT,
-                 width: int = W, height: int = H):
+                 width: int = W, height: int = H, single_line: bool = False):
         self.w, self.h = width, height
+        self.single_line = single_line
         self.systems = build_systems(pdf_path, self.w)
         m = 0
         for i, s in enumerate(self.systems):
@@ -225,6 +252,8 @@ class SheetDanceScene:
         self.energy = f["energy"].astype(np.float32)
         self.brightness = f["brightness"].astype(np.float32)
         self.onset = f["onset"].astype(np.float32)
+        self.beat_times = (f["beat_times"].astype(np.float32)
+                           if "beat_times" in f.files else np.empty(0, np.float32))
         self.duration = float(f["duration"])
         self.n_frames = int(round(self.duration * FPS))
         self.tgrid = np.arange(self.n_frames, dtype=np.float32) / FPS
@@ -235,12 +264,12 @@ class SheetDanceScene:
         self.bg_u, self.bg_v = np.meshgrid(
             np.linspace(0.0, 1.0, BG_W, dtype=np.float32),
             np.linspace(0.0, 1.0, BG_H, dtype=np.float32))
-        self.title_alpha = build_title_alpha()
+        self.title_alpha = build_title_alpha(self.w, self.h)
 
         mask = cv2.imread(dancer_mask_path, cv2.IMREAD_GRAYSCALE)
         if mask is None:
             raise SystemExit(f"missing dancer mask: {dancer_mask_path}")
-        dh = int(round(self.h * 0.085))
+        dh = int(round(self.h * (0.14 if self.single_line else 0.085)))
         dw = int(round(mask.shape[1] * dh / mask.shape[0]))
         self.dancer_alpha = cv2.resize(mask, (dw, dh),
                                        interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
@@ -292,8 +321,17 @@ class SheetDanceScene:
         x = min(self.w - 95.0, max(95.0, x))
         top_screen = self.h / 2.0 + (s["top"] - scroll)
         base_y = top_screen + s["topline"]
+        line_top = top_screen
+        line_alpha = 1.0
+        if self.single_line:
+            # Only the currently playing grand staff stays on screen.
+            line_top = (self.h - s["height"]) / 2.0
+            base_y = line_top + s["topline"]
+            lp = (lm + frac) / float(s["count"])
+            line_alpha = ease(min(1.0, max(0.0, min(lp, 1.0 - lp) / 0.05)))
         return {"system": s, "si": si, "local_m": lm, "frac": frac,
-                "gm": gm, "scroll": scroll, "x": x, "base_y": base_y}
+                "gm": gm, "scroll": scroll, "x": x, "base_y": base_y,
+                "line_top": line_top, "line_alpha": line_alpha}
 
     # -------------------------------------------------------------- background
     def _background(self, t: float, u: float, cx: float, cy: float):
@@ -320,15 +358,35 @@ class SheetDanceScene:
                           (self.w, self.h), interpolation=cv2.INTER_LINEAR)
 
     # -------------------------------------------------------------- rendering
-    def _draw_dancer(self, frame: np.ndarray, state: dict, t: float) -> None:
+    def _draw_dancer(self, frame: np.ndarray, state: dict, t: float,
+                     alpha: float = 1.0) -> None:
+        if alpha <= 0.002:
+            return
         fi = min(self.n_frames - 1, max(0, int(round(t * FPS))))
         pulse = float(self.pulse[fi])
         e = float(self.energy[fi])
         angle = 3.5 * math.sin(2.0 * math.pi * 0.43 * t + 0.3) + 4.0 * pulse * math.sin(2.1 * t)
-        ang = 4.0 * math.sin(2.0 * math.pi * 0.36 * t + 1.4)
-        if ang > 0:
-            pass
+        if self.single_line and len(self.beat_times):
+            # A clear parabolic leap on every beat: the dancer rises off the
+            # staff line, peaks mid-beat and lands before the next one.
+            i = bisect.bisect_right(self.beat_times, t) - 1
+            jump = 0.0
+            jump_phase = 0.0
+            if i >= 0:
+                age = t - float(self.beat_times[i])
+                if 0.0 <= age < 0.54:
+                    jump_phase = age / 0.54
+                    power = 0.55 + 0.45 * e
+                    jump = (48.0 + 58.0 * power) * math.sin(math.pi * jump_phase) ** 0.9
+            bounce = jump
+            angle += 6.0 * math.sin(math.pi * jump_phase)
+        else:
+            bounce = 12.0 * pulse * (0.7 + 0.6 * e)
+            # a tiny hover: never completely frozen
+            bounce += 3.0 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 0.52 * t))
         mask = self.dancer_alpha
+        if alpha < 0.999:
+            mask = mask * alpha
         # rotate around the bottom centre so the feet stay on the staff line
         if abs(angle) > 0.05:
             mat = cv2.getRotationMatrix2D((self.dancer_w / 2.0, self.dancer_h - 1.0),
@@ -336,9 +394,6 @@ class SheetDanceScene:
             mask = cv2.warpAffine(mask, mat, (self.dancer_w, self.dancer_h),
                                   flags=cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-        bounce = 12.0 * pulse * (0.7 + 0.6 * e)
-        # a tiny hover: never completely frozen
-        bounce += 3.0 * (0.5 + 0.5 * math.sin(2.0 * math.pi * 0.52 * t))
         bx = state["x"] + 5.0 * math.sin(2.0 * math.pi * 0.27 * t)
         by = state["base_y"] - self.dancer_h + 3.0 - bounce
         x0 = int(round(bx - self.dancer_w / 2.0))
@@ -422,22 +477,33 @@ class SheetDanceScene:
         ink_dark = np.array([246.0, 239.0, 229.0], dtype=np.float32)
         ink_bgr = ink_light * (1.0 - dark) + ink_dark * dark
 
-        # visible systems and their fades
-        for ss in self.systems:
-            si = ss["index"]
-            top_screen = self.h / 2.0 + (ss["top"] - state["scroll"])
-            if top_screen > self.h + 40 or top_screen + ss["height"] < -40:
-                continue
-            d = abs((top_screen + ss["height"] / 2.0) - self.h / 2.0)
-            alpha = max(0.0, 1.0 - max(0.0, d - 210.0) / 770.0)
-            if alpha <= 0.0:
-                continue
-            if si == state["si"]:
+        if self.single_line:
+            # Only the currently playing grand staff: no neighbouring lines
+            # or ghost staves.  It fades briefly while changing system.
+            ss = state["system"]
+            top_screen = state["line_top"]
+            a = state["line_alpha"]
+            if a > 0.002:
                 self._draw_wash(frame, ss, top_screen, state["local_m"],
-                                1.0, state["gm"])
-            self._draw_ink(frame, ss, top_screen, alpha, ink_bgr)
-
-        self._draw_dancer(frame, state, t)
+                                a, state["gm"])
+                self._draw_ink(frame, ss, top_screen, a, ink_bgr)
+            self._draw_dancer(frame, state, t, a)
+        else:
+            # The older portrait version keeps its neighbouring systems.
+            for ss in self.systems:
+                si = ss["index"]
+                top_screen = self.h / 2.0 + (ss["top"] - state["scroll"])
+                if top_screen > self.h + 40 or top_screen + ss["height"] < -40:
+                    continue
+                d = abs((top_screen + ss["height"] / 2.0) - self.h / 2.0)
+                alpha = max(0.0, 1.0 - max(0.0, d - 210.0) / 770.0)
+                if alpha <= 0.0:
+                    continue
+                if si == state["si"]:
+                    self._draw_wash(frame, ss, top_screen, state["local_m"],
+                                    1.0, state["gm"])
+                self._draw_ink(frame, ss, top_screen, alpha, ink_bgr)
+            self._draw_dancer(frame, state, t)
         self._draw_footer(frame, t, dark)
         return frame
 
@@ -493,7 +559,9 @@ def _init_worker(cfg: dict) -> None:
     global _SCENE, _CFG
     cv2.setNumThreads(1)
     _CFG = cfg
-    _SCENE = SheetDanceScene(cfg["pdf"], cfg["features"], cfg["dancer"])
+    _SCENE = SheetDanceScene(cfg["pdf"], cfg["features"], cfg["dancer"],
+                             width=cfg["width"], height=cfg["height"],
+                             single_line=cfg["single_line"])
 
 
 def _worker_frame(f: int) -> bytes:
@@ -508,6 +576,14 @@ def encode(scene: SheetDanceScene, cfg: dict, out_path: str, workers: int,
     out.parent.mkdir(parents=True, exist_ok=True)
     n = scene.n_frames if limit is None else max(1, min(scene.n_frames, limit))
     dur = n / FPS
+    level = "4.2" if scene.w <= 1920 and scene.h <= 1080 else "5.0"
+    if cfg["audio"].lower().endswith(".wav"):
+        audio_codec = ["-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2"]
+    else:
+        audio_codec = ["-c:a", "copy"]
+    comment = ("Landscape 1080p piano-sheet dance for the 40-second climax; "
+               "only the current grand-staff line is shown." if scene.single_line else
+               "Vertical sheet-music dance made from the supplied piano PDF and m4a audio.")
     cmd = [
         ff, "-hide_banner", "-y", "-loglevel", "warning",
         "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
@@ -515,18 +591,18 @@ def encode(scene: SheetDanceScene, cfg: dict, out_path: str, workers: int,
         "-i", cfg["audio"],
         "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
-        "-profile:v", "high", "-level:v", "5.0",
+        "-profile:v", "high", "-level:v", level,
         "-x264-params", "keyint=60:min-keyint=30:scenecut=0:aq-mode=3",
         "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",
         "-threads", "4",
         "-pix_fmt", "yuv420p",
         "-color_primaries", "bt709", "-color_trc", "bt709",
         "-colorspace", "bt709", "-color_range", "tv",
-        "-c:a", "copy", "-movflags", "+faststart",
+        *audio_codec, "-movflags", "+faststart",
         "-metadata", "title=City of Stars — Piano Sheet Dance (La La Land)",
         "-metadata", "artist=Justin Hurwitz · Piano arrangement RowanMusic",
         "-metadata", "album=La La Land — Piano Sheet Dance",
-        "-metadata", "comment=Vertical sheet-music dance made from the supplied piano PDF and m4a audio.",
+        "-metadata", "comment=" + comment,
         "-t", f"{dur:.3f}", str(out),
     ]
     print(f"[encode] {n} frames -> {out}", flush=True)
@@ -571,9 +647,15 @@ def main() -> None:
     ap.add_argument("--crf", type=int, default=18)
     ap.add_argument("--preset", default="slow")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--width", type=int, default=W)
+    ap.add_argument("--height", type=int, default=H)
+    ap.add_argument("--single-line", action="store_true")
     a = ap.parse_args()
-    cfg = {"pdf": a.pdf, "features": a.features, "dancer": a.dancer, "audio": a.audio}
-    scene = SheetDanceScene(a.pdf, a.features, a.dancer)
+    cfg = {"pdf": a.pdf, "features": a.features, "dancer": a.dancer,
+           "audio": a.audio, "width": a.width, "height": a.height,
+           "single_line": a.single_line}
+    scene = SheetDanceScene(a.pdf, a.features, a.dancer, width=a.width,
+                            height=a.height, single_line=a.single_line)
     print(f"[score] {len(scene.systems)} systems, {scene.measure_count} measures")
     for s in scene.systems:
         print(f"  p{s['page']} y={s['sy0']}-{s['sy1']} measures={s['count']} bars={[round(b) for b in s['bars']]}")

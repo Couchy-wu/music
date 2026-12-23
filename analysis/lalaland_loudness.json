@@ -1,0 +1,31 @@
+{
+  "input": "music/Lalaland_-_city_of_stars_(mp3.pm).m4a",
+  "selection": "analysis/climax_selection_lalaland.json",
+  "start_seconds": 40.031,
+  "end_seconds": 80.031,
+  "before": {
+    "input_i": "-9.66",
+    "input_tp": "-0.41",
+    "input_lra": "5.60",
+    "input_thresh": "-19.77",
+    "output_i": "-12.71",
+    "output_tp": "-1.20",
+    "output_lra": "2.90",
+    "output_thresh": "-22.76",
+    "normalization_type": "dynamic",
+    "target_offset": "-1.29"
+  },
+  "after": {
+    "input_i": "-14.01",
+    "input_tp": "-4.75",
+    "input_lra": "5.70",
+    "input_thresh": "-24.11",
+    "output_i": "-12.72",
+    "output_tp": "-1.20",
+    "output_lra": "2.90",
+    "output_thresh": "-22.76",
+    "normalization_type": "dynamic",
+    "target_offset": "-1.28"
+  },
+  "gain_db": -4.34
+}

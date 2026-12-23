@@ -1,0 +1,11 @@
+{
+  "audio": "work/lalaland_climax.wav",
+  "duration_seconds": 40.0,
+  "sample_rate_analysis": 22050,
+  "tempo_bpm": 107.67,
+  "beats": 60,
+  "mean_energy_0_1": 0.505,
+  "mean_brightness_0_1": 0.476,
+  "fps": 30,
+  "frames": 1200
+}
