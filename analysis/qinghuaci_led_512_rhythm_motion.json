@@ -1,0 +1,16 @@
+{
+  "fall_events": 72,
+  "fall_particles": 1631,
+  "fall_speed_px_s": {
+    "min": 18.0,
+    "p10": 40.8,
+    "median": 81.0,
+    "p90": 157.6,
+    "max": 310.0
+  },
+  "beat_clock_rate_mean": 1.016,
+  "beat_clock_rate_min": 0.703,
+  "beat_clock_rate_max": 1.601,
+  "corr_rate_vs_beat_pulse": 0.903,
+  "clock_total_s": 40.61
+}

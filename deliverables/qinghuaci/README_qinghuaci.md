@@ -11,6 +11,8 @@
 
 > **2026-12-23 再次追加**：原文件全部保留，新增 **512 条柱**的彩色与黑白两支（`led_512`、`led_bw_512`）。柱子数量翻倍、柱宽约 2.48 px；柱顶点进一步左右轻摆并大幅闪烁，画面空白处加入每帧随机闪点和节拍随机跳点，光点更多也更灵动。
 
+> **2026-12-23 再次追加（节奏飘落版）**：原文件全部保留，新增 `led_512_rhythm` 与 `led_bw_512_rhythm` 两支。每颗下落光点的速度独立随机（约 18–310 px/s，中位 81 px/s），并由一条随节拍脉冲加速的“下落时钟”驱动——节奏到来时一起加速，粒子之间仍各有快慢。
+
 ## 成片
 
 | 文件 | 说明 |
@@ -20,11 +22,15 @@
 | [qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4](qinghuaci_led_spectrum_bw_lively_40s_1080p.mp4) | **黑白 · 灵动光点版**：保留原黑白版，此文件为追加；白点更活跃 |
 | [qinghuaci_led_spectrum_512_40s_1080p.mp4](qinghuaci_led_spectrum_512_40s_1080p.mp4) | **512 条柱 · 彩色 · 随机光点版**（新增） |
 | [qinghuaci_led_spectrum_bw_512_40s_1080p.mp4](qinghuaci_led_spectrum_bw_512_40s_1080p.mp4) | **512 条柱 · 黑白投影 · 随机光点版**（新增） |
+| [qinghuaci_led_spectrum_512_rhythm_40s_1080p.mp4](qinghuaci_led_spectrum_512_rhythm_40s_1080p.mp4) | **512 条柱 · 彩色 · 节奏飘落版**（新增） |
+| [qinghuaci_led_spectrum_bw_512_rhythm_40s_1080p.mp4](qinghuaci_led_spectrum_bw_512_rhythm_40s_1080p.mp4) | **512 条柱 · 黑白投影 · 节奏飘落版**（新增） |
 | [poster_qinghuaci_led.png](poster_qinghuaci_led.png) | 彩色版 12.42 秒（彩虹列模式）封面 |
 | [poster_qinghuaci_led_bw.png](poster_qinghuaci_led_bw.png) | 黑白投影版 12.42 秒封面 |
 | [poster_qinghuaci_led_bw_lively.png](poster_qinghuaci_led_bw_lively.png) | 黑白 · 灵动光点版 12.42 秒封面 |
 | [poster_qinghuaci_led_512.png](poster_qinghuaci_led_512.png) | 512 条柱彩色版 12.42 秒封面 |
 | [poster_qinghuaci_led_bw_512.png](poster_qinghuaci_led_bw_512.png) | 512 条柱黑白版 12.42 秒封面 |
+| [poster_qinghuaci_led_512_rhythm.png](poster_qinghuaci_led_512_rhythm.png) | 512 条柱彩色节奏飘落版 12.42 秒封面 |
+| [poster_qinghuaci_led_bw_512_rhythm.png](poster_qinghuaci_led_bw_512_rhythm.png) | 512 条柱黑白节奏飘落版 12.42 秒封面 |
 | [qinghuaci_climax_40s.wav](qinghuaci_climax_40s.wav) | 用于成片的 48 kHz / 16-bit / 立体声裁剪母带 |
 | [SHA256SUMS](SHA256SUMS) | 以上文件的校验和 |
 
@@ -89,19 +95,33 @@
 
 在当前 12.42 s 抽帧上可数到的活跃光点由旧版约 46 个增加到约 79 个（约 +72%）。不会覆盖旧的 256 条柱版本。
 
+### 节奏飘落版（`led_512_rhythm` / `led_bw_512_rhythm`）
+
+针对“下落速度要随机、又要与节奏关联”的需求，在 512 条柱的灵动版之上另加了一层节拍驱动的下落粒子：
+
+- 每个节拍从上半屏撒出 **18–27 颗**下落光点（72 拍共 1631 颗），每颗有自己的尺寸、亮度、摆动和生命周期；
+- 每颗光点的**基础下落速度独立随机**：对数正态分布，实际采样约 **18–310 px/s**（10% 分位 40.8，中位 81，90% 分位 157.6），不是统一速度；
+- 另有一条累计的“下落时钟”：速率 = `0.68 + 0.22×energy + 0.18×bass_abs + 0.72×beat_pulse`；
+  - 平均速率约 1.016（保持原有整体速度），幅度 0.703–1.601；
+  - 与节拍脉冲的相关系数 **0.903**；节拍到来时所有正在下落的光点同步加速，节拍间歇时放缓；
+  - 已有柱顶/节拍粒子的重力项也改用这条时钟，因此在强拍处下落都会更有“冲一下”的感觉，但每颗粒子的基础重力仍是随机值。
+- 下落的粒子带有随机正弦横摆、亮度闪烁、拖尾和四芒闪光；彩色版按 x 位置取色，黑白版仍为严格灰度（封面色度差为 0）。
+- 速度统计保存在 `analysis/qinghuaci_led_512_rhythm_motion.json`。
+
 ## 校验
 
-`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json`、`analysis/verification_qinghuaci_led_bw_lively.json`、`analysis/verification_qinghuaci_led_512.json`、`analysis/verification_qinghuaci_led_bw_512.json`：**五支都 15/15 全部通过**。
+`analysis/verification_qinghuaci_led.json`、`analysis/verification_qinghuaci_led_bw.json`、`analysis/verification_qinghuaci_led_bw_lively.json`、`analysis/verification_qinghuaci_led_512.json`、`analysis/verification_qinghuaci_led_bw_512.json`、`analysis/verification_qinghuaci_led_512_rhythm.json`、`analysis/verification_qinghuaci_led_bw_512_rhythm.json`：**七支都 15/15 全部通过**。
 
 - 1920×1080、30 fps、1200 帧、40.000 s、PTS 规则
 - H.264 High@L4.2、yuv420p、BT.709
 - AAC-LC 48 kHz 双声道、约 −14 LUFS、true peak ≤ −1 dBTP
 - faststart，`moov` 在 `mdat` 前
 - title / artist 元数据存在
-- 与实际合用的 `work/qinghuaci_climax.wav` 比对：两支的音画偏移均为 **0.0 ms**，相关系数均 **0.999913**
+- 与实际合用的 `work/qinghuaci_climax.wav` 比对：各支音画偏移均为 **0.0 ms**，相关系数均 **0.999913**
 - 全片 `ffmpeg -f null -` 解码无错误
 - 彩色版 28,293,699 B / 5.33 Mb/s；黑白版 20,751,886 B / 3.82 Mb/s；黑白灵动版 21,601,558 B / 3.99 Mb/s
 - 512 条柱彩色版 33,359,359 B / 6.34 Mb/s；512 条柱黑白版 25,987,582 B / 4.86 Mb/s
+- 512 条柱彩色节奏飘落版 34,186,723 B / 6.50 Mb/s；512 条柱黑白节奏飘落版 26,741,949 B / 5.02 Mb/s
 
 ## 复现
 
@@ -126,6 +146,8 @@
 .venv/bin/python src/render_solo.py --scene led_bw_lively --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_512 --render --workers 4 --crf 16 --preset slow
 .venv/bin/python src/render_solo.py --scene led_bw_512 --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_512_rhythm --render --workers 4 --crf 16 --preset slow
+.venv/bin/python src/render_solo.py --scene led_bw_512_rhythm --render --workers 4 --crf 16 --preset slow
 
 # 4) 校验（verify.py 第 3 个参数是参考的 48 kHz 母带）
 .venv/bin/python src/verify.py \
@@ -143,6 +165,12 @@
 .venv/bin/python src/verify.py \
   deliverables/qinghuaci/qinghuaci_led_spectrum_bw_512_40s_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw_512.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_512_rhythm_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_512_rhythm.json work/qinghuaci_climax.wav
+.venv/bin/python src/verify.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_512_rhythm_40s_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_512_rhythm.json work/qinghuaci_climax.wav
 ```
 
-`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively`、`led_512`、`led_bw_512` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。
+`render_solo.py` 为 `led`、`led_bw`、`led_bw_lively`、`led_512`、`led_bw_512`、`led_512_rhythm`、`led_bw_512_rhythm` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。

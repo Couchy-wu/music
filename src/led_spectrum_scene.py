@@ -34,10 +34,11 @@ class LedSpectrumScene(SoloBase):
 
     def __init__(self, features_path: str | None = None, monochrome: bool = False,
                  lively_dots: bool = False, fireflies: bool = False,
-                 bars: int = 256):
+                 bars: int = 256, rhythm_fall: bool = False):
         self.monochrome = monochrome
         self.lively_dots = lively_dots
         self.fireflies = fireflies
+        self.rhythm_fall = rhythm_fall
         super().__init__(features_path=features_path)
         self.NBARS = int(bars)
         self.BAR_GAP = 0.8 if self.NBARS >= 512 else 1.4
@@ -53,6 +54,9 @@ class LedSpectrumScene(SoloBase):
                 self._setup_field_sparks()
         else:
             self._setup_sparks()
+        if self.rhythm_fall:
+            self._setup_rhythm_clock()
+            self._setup_rhythm_falls()
 
     # --------------------------------------------------------------- features
     def _setup_features(self):
@@ -354,15 +358,132 @@ class LedSpectrumScene(SoloBase):
             append(float(beat), strengths, x0, y0, vx, vy, lives, delays, sizes,
                    sway_amp, sway_freq, phase, tw_freq, tw_phase, gravity)
 
+    def _setup_rhythm_clock(self):
+        """A cumulative 'fall clock' whose rate rises with beats and energy.
+
+        All existing lively dots use this clock for their gravity term: they
+        fall at the same base pace between beats, then visibly speed up when
+        the beat pulse arrives.  Per-particle gravity and the new falling
+        sparks keep the individual fall speeds different.
+        """
+        n = self.n_frames
+        pulse_arr = np.array([self.beat_pulse(i / FPS) for i in range(n)],
+                             dtype=np.float32)
+        rate = (0.68 + 0.22 * self.energy + 0.18 * self.bass_abs +
+                0.72 * pulse_arr).astype(np.float32)
+        self.fall_rate = rate
+        clock = np.empty(n, dtype=np.float32)
+        clock[0] = 0.0
+        if n > 1:
+            clock[1:] = np.cumsum(rate[:-1], dtype=np.float64).astype(np.float32) / FPS
+        self.fall_clock = clock
+        tgrid = np.arange(n, dtype=np.float32) / FPS
+        self.spark_clock0 = np.interp(
+            np.array([ev[0] for ev in self.spark_events], dtype=np.float32),
+            tgrid, clock
+        ).astype(np.float32)
+
+    def _setup_rhythm_falls(self):
+        """New falling points: random speed per dot, beat-driven clock.
+
+        Each particle's fall speed is drawn from a log-normal distribution
+        (wide spread), then scaled by the strength of the beat that released
+        it.  The integrated rhythm clock adds a shared acceleration on every
+        beat, so the field of falling dots is both random and musical.
+        """
+        rng = np.random.default_rng(20261226)
+        self.fall_events = []
+        for beat, strength in zip(self.beats, self.beat_strength):
+            n = int(round(10 + 18 * float(strength)))
+            x0 = rng.uniform(18.0, W - 18.0, n).astype(np.float32)
+            y0 = rng.uniform(18.0, 330.0, n).astype(np.float32)
+            vx = rng.uniform(-22.0, 22.0, n).astype(np.float32)
+            base_speed = rng.lognormal(mean=math.log(80.0), sigma=0.52, size=n)
+            fall_speed = np.clip(
+                base_speed * (0.55 + 0.65 * float(strength)), 18.0, 310.0
+            ).astype(np.float32)
+            lives = rng.uniform(0.65, 1.70, n).astype(np.float32)
+            delays = rng.uniform(0.0, 0.16, n).astype(np.float32)
+            sizes = rng.integers(1, 4, n).astype(np.int32)
+            sway_amp = rng.uniform(2.0, 16.0, n).astype(np.float32)
+            sway_freq = rng.uniform(1.0, 4.0, n).astype(np.float32)
+            phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            tw_freq = rng.uniform(4.5, 11.0, n).astype(np.float32)
+            tw_phase = rng.uniform(0.0, 2.0 * math.pi, n).astype(np.float32)
+            self.fall_events.append(
+                (float(beat), float(strength), x0, y0, vx, fall_speed, lives,
+                 delays, sizes, sway_amp, sway_freq, phase, tw_freq, tw_phase)
+            )
+        tgrid = np.arange(self.n_frames, dtype=np.float32) / FPS
+        self.fall_clock0 = np.interp(
+            np.array([ev[0] for ev in self.fall_events], dtype=np.float32),
+            tgrid, self.fall_clock
+        ).astype(np.float32)
+
+    def _draw_rhythm_falls(self, frame, t):
+        fi = int(round(t * FPS))
+        fi = max(0, min(self.n_frames - 1, fi))
+        fi_prev = max(0, fi - 1)
+        mask = np.zeros((H, W), np.uint8)
+        any_on = False
+        for ei, ev in enumerate(self.fall_events):
+            (t0, strength, x0s, y0s, vxs, vfalls, lives, delays, sizes,
+             sway_amp, sway_freq, phase, tw_freq, tw_phase) = ev
+            elapsed = t - t0
+            if elapsed <= 0.0 or elapsed > 1.95:
+                continue
+            ft = float(self.fall_clock[fi] - self.fall_clock0[ei])
+            ft_prev = float(self.fall_clock[fi_prev] - self.fall_clock0[ei])
+            if ft <= 0.0:
+                continue
+            for j in range(len(x0s)):
+                d = elapsed - float(delays[j])
+                life = float(lives[j])
+                if d <= 0.0 or d >= life:
+                    continue
+                prog = d / life
+                sway = float(sway_amp[j]) * math.sin(
+                    float(sway_freq[j]) * d + float(phase[j]))
+                x = float(x0s[j]) + float(vxs[j]) * d + sway
+                y = float(y0s[j]) + float(vfalls[j]) * ft
+                dp = max(0.0, d - 0.045)
+                xp = float(x0s[j]) + float(vxs[j]) * dp + float(sway_amp[j]) * math.sin(
+                    float(sway_freq[j]) * dp + float(phase[j]))
+                yp = float(y0s[j]) + float(vfalls[j]) * max(0.0, ft_prev)
+                tw = 0.58 + 0.42 * math.sin(float(tw_freq[j]) * d + float(tw_phase[j]))
+                alpha = (1.0 - prog) ** 1.25 * (0.42 + 0.58 * strength) * tw
+                if alpha < 0.035 or not (2 <= x < W - 2 and 2 <= y < H - 2):
+                    continue
+                val = int(np.clip(alpha * 255.0, 0, 255))
+                size = int(max(1, round(float(sizes[j]) * (0.66 + 0.34 * (1.0 - prog)))))
+                cv2.line(mask, (int(xp), int(yp)), (int(x), int(y)),
+                         int(val * 0.45), max(1, size - 1), cv2.LINE_AA)
+                cv2.circle(mask, (int(round(x)), int(round(y))), size, val, -1, cv2.LINE_AA)
+                if tw > 0.82 and float(sizes[j]) >= 2:
+                    gv = int(val * 0.40)
+                    cv2.line(mask, (int(x) - 3, int(y)), (int(x) + 3, int(y)),
+                             gv, 1, cv2.LINE_AA)
+                    cv2.line(mask, (int(x), int(y) - 3), (int(x), int(y) + 3),
+                             gv, 1, cv2.LINE_AA)
+                any_on = True
+        if any_on:
+            self.lib._add_mask(frame, mask, 0, W, gain=0.85, white=0.56)
+            self.lib._add_glow_mask(frame, mask, 0, W, gain=0.52, sigma=4.0, white=0.16)
+
     def _draw_lively_sparks(self, frame, t):
         mask = np.zeros((H, W), np.uint8)
         any_on = False
-        for ev in self.spark_events:
+        fi = max(0, min(self.n_frames - 1, int(round(t * FPS))))
+        fi_prev = max(0, fi - 1)
+        for ei, ev in enumerate(self.spark_events):
             (t0, strengths, x0s, y0s, vxs, vys, lives, delays, sizes,
              sway_amp, sway_freq, phase, tw_freq, tw_phase, gravity) = ev
             elapsed = t - t0
             if elapsed <= 0.0 or elapsed > 1.6:
                 continue
+            if self.rhythm_fall:
+                ft = max(0.0, float(self.fall_clock[fi] - self.spark_clock0[ei]))
+                ft_prev = max(0.0, float(self.fall_clock[fi_prev] - self.spark_clock0[ei]))
             for j in range(len(x0s)):
                 d = elapsed - float(delays[j])
                 life = float(lives[j])
@@ -374,13 +495,19 @@ class LedSpectrumScene(SoloBase):
                 sway = float(sway_amp[j]) * math.sin(
                     float(sway_freq[j]) * d + float(phase[j])) * fade_sway
                 x = float(x0s[j]) + float(vxs[j]) * d + sway
-                y = float(y0s[j]) + float(vys[j]) * d + float(gravity[j]) * d * d
+                if self.rhythm_fall:
+                    y = float(y0s[j]) + float(vys[j]) * d + float(gravity[j]) * ft * ft
+                else:
+                    y = float(y0s[j]) + float(vys[j]) * d + float(gravity[j]) * d * d
                 dp = max(0.0, d - 0.045)
                 fade_dp = min(1.0, dp * 2.5) * (1.0 - 0.35 * (dp / life))
                 sway_p = float(sway_amp[j]) * math.sin(
                     float(sway_freq[j]) * dp + float(phase[j])) * fade_dp
                 xp = float(x0s[j]) + float(vxs[j]) * dp + sway_p
-                yp = float(y0s[j]) + float(vys[j]) * dp + float(gravity[j]) * dp * dp
+                if self.rhythm_fall:
+                    yp = float(y0s[j]) + float(vys[j]) * dp + float(gravity[j]) * ft_prev * ft_prev
+                else:
+                    yp = float(y0s[j]) + float(vys[j]) * dp + float(gravity[j]) * dp * dp
                 tw = 0.58 + 0.42 * math.sin(float(tw_freq[j]) * d + float(tw_phase[j]))
                 alpha = (1.0 - prog) ** 1.35 * float(strengths[j]) * tw
                 if alpha < 0.035 or not (2 <= x < W - 2 and 2 <= y < H - 2):
@@ -543,6 +670,8 @@ class LedSpectrumScene(SoloBase):
             self._draw_lively_sparks(frame, t)
         else:
             self._draw_sparks(frame, t)
+        if self.rhythm_fall:
+            self._draw_rhythm_falls(frame, t)
         if self.monochrome:
             grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             # A small contrast lift keeps the LED top edges legible on a
