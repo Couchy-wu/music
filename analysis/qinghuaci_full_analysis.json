@@ -1,0 +1,15 @@
+{
+  "input": "music/周杰伦-青花瓷.mp3",
+  "duration_seconds": 237.2,
+  "sample_rate": 48000,
+  "channels": 2,
+  "bpm": 105.88,
+  "beats": 410,
+  "gain_db": -2.16,
+  "after_i": -14.0,
+  "after_tp": -1.96,
+  "wav": "work/qinghuaci_full.wav",
+  "features": "work/qinghuaci_full_features.npz",
+  "selection": "analysis/qinghuaci_full_selection.json",
+  "frames": 7116
+}

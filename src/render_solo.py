@@ -315,7 +315,10 @@ def encode(scene_name: str, scene, out_path: str, workers: int, crf: int, preset
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    nframes = N_FRAMES if limit is None else max(1, min(N_FRAMES, limit))
+    # Use the feature file's actual length (1200 for the 40s clips, 7116 for
+    # the full Qinghuaci cut).  Existing 40s renders are unchanged.
+    scene_frames = int(getattr(scene, "n_frames", N_FRAMES))
+    nframes = scene_frames if limit is None else max(1, min(scene_frames, limit))
     duration = nframes / FPS
     log_path = Path("work") / f"ffmpeg_{scene_name}.log"
     cmd = [

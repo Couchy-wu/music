@@ -46,6 +46,7 @@ class LedSpectrumScene(SoloBase):
         self.high_density = high_density
         self.dense_v2 = dense_v2
         super().__init__(features_path=features_path)
+        self.duration = self.n_frames / float(FPS)
         self.NBARS = int(bars)
         self.BAR_GAP = 0.8 if self.NBARS >= 512 else 1.4
         self.peak_half = 1.1 if self.NBARS >= 512 else 2.5
@@ -177,14 +178,18 @@ class LedSpectrumScene(SoloBase):
         hsv[:, 0, 2] = 255
         return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)[:, 0, :].astype(np.float32)
 
-    @staticmethod
-    def _theme_weights(t: float) -> np.ndarray:
-        sections = [(0.0, 10.4, 0), (10.4, 20.6, 1), (20.6, 30.8, 2), (30.8, 40.0, 0)]
+    def _theme_weights(self, t: float) -> np.ndarray:
+        # The same 26 / 25.5 / 25.5 / 23 percent colour arc as the 40s clips,
+        # stretched over the whole song.  A 40s clip maps to the original
+        # 0–10.4 / –20.6 / –30.8 / –40.0 schedule, so old renders are intact.
+        dur = max(1.0, self.n_frames / float(FPS))
+        sections = [(0.0, dur * 0.26, 0), (dur * 0.26, dur * 0.515, 1),
+                    (dur * 0.515, dur * 0.77, 2), (dur * 0.77, dur, 0)]
         blend = 1.0
         w = np.zeros(3, dtype=np.float32)
         for i, (a, b, theme) in enumerate(sections):
             lo = a - blend * 0.5 if i > 0 else -1.0
-            hi = b + blend * 0.5 if i < len(sections) - 1 else 100.0
+            hi = b + blend * 0.5 if i < len(sections) - 1 else 1e9
             ramp_in = np.clip((t - lo) / blend, 0.0, 1.0)
             ramp_out = np.clip((hi - t) / blend, 0.0, 1.0)
             w[theme] += float(smoothstep(ramp_in) * smoothstep(ramp_out))
@@ -824,6 +829,17 @@ class LedSpectrumScene(SoloBase):
             self.lib._add_glow_mask(frame, mask, 0, W, gain=0.58, sigma=4.5, white=0.15)
 
     # ------------------------------------------------------------------ frame
+    def finish_fades(self, frame, t):
+        """Short fade-in/out using this scene's length, not the 40s default."""
+        dur = self.n_frames / float(FPS)
+        fade_in = float(smoothstep(t / 0.36)) if t < 0.36 else 1.0
+        fade_out = (float(smoothstep((dur - 0.08 - t) / 1.22))
+                    if t > dur - 1.30 else 1.0)
+        fade = min(fade_in, fade_out)
+        if fade < 0.9999:
+            frame = cv2.convertScaleAbs(frame, alpha=fade)
+        return frame
+
     def _bar_heights(self, f, pulse):
         return np.minimum(
             8.0 + (self.MAX_H - 8.0) * self.vis160[:, f] *

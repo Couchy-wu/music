@@ -1,4 +1,4 @@
-# 青花瓷 · LED 频谱（40 秒）
+# 青花瓷 · LED 频谱（40 秒 + 3:57 完整版）
 
 > **视频不入库**：本目录的 `*.mp4` 只保存在本地，`.gitignore` 已忽略，git 不跟踪也不推送。本文中的 `.mp4` 链接是本地相对路径；仓库只保留文档、封面图和音频母带。
 
@@ -20,6 +20,25 @@
 > **2026-12-23 最新（256 条柱 · 高音密集版）**：在随机游走版之上增加由高音能量驱动的星尘——不再固定一柱一点；高音段每一帧随机多出 0–13 颗（高音能量四分位均值 4.26 对比低音区 0.40），并优先落在右侧高频区，彩色和黑白各一支。
 
 > **2026-12-23 最新（高音密集版 v2）**：按确认把星尘数量改成 **每帧随机新增 20–100 颗**（实际为 20–100）；全片 79,966 颗；新增数量与高音包络的皮尔逊相关系数校准为 **0.800**。彩色和黑白各重新生成一支，旧的高音密集版保留。
+
+> **2026-12-24 完整版**：按“青花瓷完整版，彩色 / 黑白 / 黑白带歌词，C++ 程序不改”的要求，完整保留原曲 **237.20 秒**，新增 3 支 1080p 视频。复用 256 条柱高音密集 v2 的 Python LED 场景，按整曲重新校准星尘噪声（σ=13.7，高音相关 **0.801**，全片 **485,129** 颗）并把四段配色按原比例拉伸到全曲；黑白带歌词版叠加从 MP3 内嵌 LRC（ID3 TEXT，GBK 解码）取得的 40 句歌词。**没有改动 C++ 源程序。**
+
+## 最新：完整版（3:57.20）
+
+| 文件 | 说明 |
+|---|---|
+| [qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4](qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4) | **彩色完整版**：1920×1080 / 30 fps / 7116 帧 / 237.200 s / H.264 High@L4.2 / AAC 320 kbps |
+| [qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4) | **黑白完整版**：同规格纯灰度 LED 频谱 |
+| [qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4) | **黑白带歌词完整版**：在黑白画面上叠加逐句同步歌词与左上角曲目信息 |
+| [poster_qinghuaci_full_color.png](poster_qinghuaci_full_color.png) · [poster_qinghuaci_full_bw.png](poster_qinghuaci_full_bw.png) · [poster_qinghuaci_full_bw_lyrics.png](poster_qinghuaci_full_bw_lyrics.png) | 完整版封面 |
+
+- **全曲不裁剪**：源 MP3 237.20 秒 → 48 kHz / 16-bit 立体声 WAV；0.35 s 淡入、1.3 s 淡出；响度 −11.84 → **−14.00 LUFS**（增益 −2.16 dB，true peak −1.96 dBTP）。全片 7116 帧、410 个 beat（105.88 BPM）。
+- **配色时间轴**：沿用 40 秒版的 26 / 25.5 / 25.5 / 23% 比例并拉伸到全曲 —— 热力 0–61.67 s、彩虹 61.67–122.16 s、冰蓝 122.16–182.64 s、热力 182.64–237.20 s。
+- **歌词**：来自音频文件内嵌的 `ID3 TEXT` LRC（不是重新听写）；`latin-1 → GBK` 解码后 40 句。首句 00:21.97，末句 03:32.40；每句自然长句保持 3–6.5 秒，换句/长间奏留白。`.ass` 字幕用 Songti SC 白字黑边；左上角常驻「周杰伦 · 青花瓷」与词曲编信息，字幕在片头/片尾与视频一起淡入淡出。
+- **分析文件**：[全曲分析](../../analysis/qinghuaci_full_analysis.json) · [全曲选段/beat](../../analysis/qinghuaci_full_selection.json) · [响度](../../analysis/qinghuaci_full_loudness.json) · [歌词时间轴](../../analysis/qinghuaci_full_lyrics.json) · [ASS 字幕](../../analysis/qinghuaci_full_lyrics.ass) · [星尘统计](../../analysis/qinghuaci_led_256_dense_v2_full_sparks.json)
+- **校验**：[彩色](../../analysis/verification_qinghuaci_led_256_dense_v2_full.json) · [黑白](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_full.json) · [黑白带歌词](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_full.json)
+
+验证：彩色 **19/19**、黑白 **20/20**、黑白带歌词 **22/22** 项检查全部通过。三版均为 7116 帧 / 30 fps / 237.200 s、H.264 High@L4.2、1920×1080、yuv420p、BT.709、AAC 48 kHz 立体声 320k、faststart、全片解码无错误；解码音频 −14.02 LUFS / true peak −1.92 dBTP，与 48 kHz 母带相关 0.999941、同步偏移 0 ms。黑白两版的抽查帧最大 RGB 通道差为 0；歌词版在 25.8 s 的字幕区平均像素差 8.31，而在 15.0 s 间奏仅 0.035，确认歌词只在对应时间出现。文件大小：彩色 196,712,847 B（6.31 Mb/s）· 黑白 156,659,831 B（4.96 Mb/s）· 黑白带歌词 154,505,958 B（4.89 Mb/s）。
 
 ## 成片
 
@@ -264,3 +283,50 @@
 ```
 
 `render_solo.py` 为 `led`、`led_bw`、`led_bw_lively`、`led_512`、`led_bw_512`、`led_512_rhythm`、`led_bw_512_rhythm`、`led_256_walk`、`led_bw_256_walk`、`led_256_dense`、`led_bw_256_dense`、`led_256_dense_v2`、`led_bw_256_dense_v2` 读取 `work/qinghuaci_features.npz`、混入 `work/qinghuaci_climax.wav`；也可以用 `--features` / `--audio` 指定别的路径。
+
+### 完整版复现（3:57.20）
+
+```bash
+# 1) 全曲解码、-14 LUFS、0.35s/1.3s 淡入淡出、全曲 64 段特征和 410 个 beat
+.venv/bin/python src/prepare_full_track.py --input 'music/周杰伦-青花瓷.mp3'
+
+# 2) 从 MP3 内嵌 ID3 TEXT 抽歌词，生成 JSON 时间轴 + ASS 字幕
+.venv/bin/python src/make_qinghuaci_lyrics.py --input 'music/周杰伦-青花瓷.mp3'
+
+# 3) 全曲彩色 / 黑白；旧的 40s 场景为 1200 帧，完整版自动使用 7116 帧
+.venv/bin/python src/render_solo.py --scene led_256_dense_v2 \
+  --features work/qinghuaci_full_features.npz --audio work/qinghuaci_full.wav \
+  --dense-v2-sigma 13.7 --render --workers 8 --crf 16 --preset slow \
+  --output deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4
+.venv/bin/python src/render_solo.py --scene led_bw_256_dense_v2 \
+  --features work/qinghuaci_full_features.npz --audio work/qinghuaci_full.wav \
+  --dense-v2-sigma 13.7 --render --workers 8 --crf 16 --preset slow \
+  --output deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4
+
+# 4) 黑白 → 黑白带歌词（只重编码视频，音频直接 copy）
+FF=$(.venv/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
+"$FF" -hide_banner -loglevel warning -y \
+  -i deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4 \
+  -vf 'ass=analysis/qinghuaci_full_lyrics.ass:fontsdir=/System/Library/Fonts/Supplemental' \
+  -c:v libx264 -preset slow -crf 16 -profile:v high -level:v 4.2 \
+  -x264-params keyint=60:min-keyint=30:scenecut=0:aq-mode=3 -pix_fmt yuv420p \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv \
+  -c:a copy -t 237.200 -movflags +faststart \
+  -metadata 'title=青花瓷 — LED 频谱 256 柱（黑白 · 歌词 · 完整版）' \
+  -metadata 'artist=周杰伦' -metadata 'album=青花瓷 — LED Spectrum Study' \
+  -metadata 'comment=Monochrome full-song LED spectrum with timed lyrics from the embedded LRC.' \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4
+
+# 5) 校验（完整版）
+.venv/bin/python src/verify_full_qinghuaci.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4 \
+  analysis/verification_qinghuaci_led_256_dense_v2_full.json
+.venv/bin/python src/verify_full_qinghuaci.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_256_dense_v2_full.json --monochrome
+.venv/bin/python src/verify_full_qinghuaci.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_full.json \
+  --monochrome \
+  --lyrics-diff deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4
+```

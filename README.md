@@ -4,7 +4,16 @@
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
 
-## 最新：City of Stars · 五线谱在跳舞（40 秒高潮 · 1080p）
+## 最新：青花瓷 · LED 频谱（完整版 3:57，三版）
+
+完整保留原曲 **237.20 秒**，按 256 条柱高音密集 v2 场景生成 3 支 1920×1080 / 30 fps / 7116 帧视频；全曲重新校准星尘噪声（σ=13.7，高音相关 0.801），四段配色拉伸到全曲。只改 Python，**C++ 程序未动**。
+
+- [青花瓷 · 彩色完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4)
+- [青花瓷 · 黑白完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4)
+- [青花瓷 · 黑白带歌词完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4)
+- [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
+
+## City of Stars · 五线谱在跳舞（40 秒高潮 · 1080p）
 
 根据 [`music/la_la_land_-_city_of_stars_for_piano.pdf`](music/la_la_land_-_city_of_stars_for_piano.pdf) 的 3 页钢琴谱和 [`music/Lalaland_-_city_of_stars_(mp3.pm).m4a`](<music/Lalaland_-_city_of_stars_(mp3.pm).m4a>) 的 40 秒高潮段（40.031–80.031 秒，107.67 BPM）制作。成片为 **1920×1080 / 30 fps / 1200 帧 / 40.000 s / H.264 High@L4.2 / AAC 320k**；画面**只显示当前播放的一行五线谱**，舞者使用 16 个剪影舞步、每半拍换姿并每拍起跳（约 80–106 px），并带彩色小节高亮和节拍聚光。
 

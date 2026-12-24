@@ -1,0 +1,33 @@
+{
+  "song": "青花瓷",
+  "duration_seconds": 237.2,
+  "frames": 7116,
+  "fps": 30,
+  "dense_v2": {
+    "seed": 17,
+    "sigma": 13.7,
+    "sparks_per_frame_min": 20,
+    "sparks_per_frame_max": 100,
+    "sparks_per_frame_mean": 68.174,
+    "sparks_total": 485129,
+    "pearson_r_new_sparks_vs_high": 0.800875
+  },
+  "theme_sections_seconds": {
+    "thermal_1": [
+      0,
+      61.67
+    ],
+    "rainbow": [
+      61.67,
+      122.16
+    ],
+    "ice": [
+      122.16,
+      182.64
+    ],
+    "thermal_2": [
+      182.64,
+      237.2
+    ]
+  }
+}

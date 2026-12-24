@@ -1,0 +1,29 @@
+{
+  "input": "music/周杰伦-青花瓷.mp3",
+  "duration_seconds": 237.2,
+  "before": {
+    "input_i": "-11.84",
+    "input_tp": "0.20",
+    "input_lra": "5.40",
+    "input_thresh": "-22.01",
+    "output_i": "-12.80",
+    "output_tp": "-1.20",
+    "output_lra": "3.50",
+    "output_thresh": "-22.88",
+    "normalization_type": "dynamic",
+    "target_offset": "-1.20"
+  },
+  "after": {
+    "input_i": "-14.00",
+    "input_tp": "-1.96",
+    "input_lra": "5.40",
+    "input_thresh": "-24.16",
+    "output_i": "-12.80",
+    "output_tp": "-1.20",
+    "output_lra": "3.50",
+    "output_thresh": "-22.88",
+    "normalization_type": "dynamic",
+    "target_offset": "-1.20"
+  },
+  "gain_db": -2.16
+}
