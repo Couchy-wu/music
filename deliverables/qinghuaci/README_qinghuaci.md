@@ -38,6 +38,7 @@
 | [poster_qinghuaci_dense_v3_color.png](poster_qinghuaci_dense_v3_color.png) · [poster_qinghuaci_dense_v3_bw.png](poster_qinghuaci_dense_v3_bw.png) | 光点动感版封面 |
 | [dense-v3 动力学统计](../../analysis/qinghuaci_led_dense_v3_dynamics.json) | 音频时钟、抛射数量/速度/寿命与随机参数 |
 | [彩色校验](../../analysis/verification_qinghuaci_led_256_dense_v3_full.json) · [黑白校验](../../analysis/verification_qinghuaci_led_bw_256_dense_v3_full.json) | 完整版容器/音画/解码检查 |
+| [算法原理详解（独立文档）](../../docs/qinghuaci_dense_v3_algorithm.md) | 从特征、公式、随机项到渲染流程的完整说明 |
 
 - **音频变速时钟**：`rate = 0.35 + 1.30 × (0.55·energy + 0.25·high + 0.20·bass_abs)`，再归一化到均值 1.0；实际范围 **0.285×–1.307×**，与 energy 的 r=0.978。Dense-v2 的每颗光点用积分后的时钟代替原始时间下落，所以响度高的段落整片光点更快，安静段变慢。
 - **柱顶抛射**：每帧取上升量最大的 2 根光柱，只有上升 ≥6 px 才触发；`force = 0.25 + 0.35·min(1,rise/40) + 0.45·(0.5·energy + 0.3·bass_abs + 0.2·high)`，再乘逐粒子 lognormal(0,0.22) 截断 0.62–1.58 的随机系数。初速为 `-(140 + 420·force)` px/s，重力 520–760 px/s²，回到原柱顶时结束。

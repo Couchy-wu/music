@@ -11,7 +11,7 @@
 - [青花瓷 · 彩色光点动感版（完整版）](deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v3_full_1080p.mp4)
 - [青花瓷 · 黑白光点动感版（完整版）](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v3_full_1080p.mp4)
 - 封面：[彩色](deliverables/qinghuaci/poster_qinghuaci_dense_v3_color.png) · [黑白](deliverables/qinghuaci/poster_qinghuaci_dense_v3_bw.png)
-- [动力学统计](analysis/qinghuaci_led_dense_v3_dynamics.json) · [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
+- [算法原理详解（完整版）](docs/qinghuaci_dense_v3_algorithm.md) · [动力学统计](analysis/qinghuaci_led_dense_v3_dynamics.json) · [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
 
 ## 青花瓷 · LED 频谱（完整版 3:57，彩色 / 黑白 / 歌词）
 
