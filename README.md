@@ -4,16 +4,7 @@
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
 
-## 最新：青花瓷 · LED 频谱 · 暴雨落地（完整版 3:57）
-
-在 256 柱 LED 场景上新增三层暴雨：**雨滴下落线段 → 落地溅射小粒子 → 地面同心涟漪/点阵环**。低频控制雨势密度、雷声脉冲和整体亮度；中频控制雨滴斜度、风向偏移和雨线长度；高频控制细碎溅射与闪烁；onset 触发局部大雨滴/暴雨，beat 在最高光柱处触发大涟漪。**不显示歌词**；只改 Python，C++ 未动。
-
-- [青花瓷 · 彩色暴雨落地版（完整版）](deliverables/qinghuaci/qinghuaci_led_spectrum_256_rainstorm_full_1080p.mp4)
-- [青花瓷 · 黑白暴雨落地版（完整版）](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_rainstorm_full_1080p.mp4)
-- 封面：[彩色](deliverables/qinghuaci/poster_qinghuaci_rainstorm_color.png) · [黑白](deliverables/qinghuaci/poster_qinghuaci_rainstorm_bw.png)
-- [暴雨落地统计与音频映射](analysis/qinghuaci_led_rainstorm_stats.json) · [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
-
-## 青花瓷 · LED 频谱（完整版 3:57，彩色 / 黑白 / 歌词）
+## 最新：青花瓷 · LED 频谱（完整版 3:57，彩色 / 黑白 / 歌词）
 
 完整保留原曲 **237.20 秒**，按 256 条柱高音密集 v2 场景生成彩色、黑白、黑白带歌词三版；带歌词另有逐字变大版（唱到哪个字哪个字从 52→80 px，句末整句变大），共 5 支 1920×1080 / 30 fps / 7116 帧视频；全曲重新校准星尘噪声（σ=13.7，高音相关 0.801），四段配色拉伸到全曲。只改 Python，**C++ 程序未动**。
 
