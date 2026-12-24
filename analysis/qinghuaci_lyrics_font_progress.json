@@ -1,0 +1,32 @@
+{
+  "song": "青花瓷",
+  "video": "deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4",
+  "method": "font size 52 -> 80 across each lyric line (ASS animation); sampled line at 21.97-26.04 s, bbox from difference against B&W base",
+  "samples": [
+    {
+      "time_s": 22.3,
+      "ink_bbox_x0": 622,
+      "ink_bbox_x1": 1293,
+      "ink_width_px": 672,
+      "ink_bbox_y0": 944,
+      "ink_height_px": 56
+    },
+    {
+      "time_s": 24.0,
+      "ink_bbox_x0": 554,
+      "ink_bbox_x1": 1362,
+      "ink_width_px": 809,
+      "ink_bbox_y0": 934,
+      "ink_height_px": 66
+    },
+    {
+      "time_s": 25.8,
+      "ink_bbox_x0": 480,
+      "ink_bbox_x1": 1437,
+      "ink_width_px": 958,
+      "ink_bbox_y0": 923,
+      "ink_height_px": 78
+    }
+  ],
+  "width_monotonic": true
+}

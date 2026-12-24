@@ -33,6 +33,10 @@ def main() -> None:
     ap.add_argument("--duration", type=float, default=237.2)
     ap.add_argument("--title", default="周杰伦 · 青花瓷")
     ap.add_argument("--credits", default="词 方文山    ·    曲 周杰伦    ·    编曲 钟兴民")
+    ap.add_argument("--fs-start", type=int, default=52,
+                    help="font size at the start of each lyric line")
+    ap.add_argument("--fs-end", type=int, default=80,
+                    help="font size at the end of each lyric line (progress cue)")
     args = ap.parse_args()
 
     raw = ID3(args.input)["TEXT"].text[0]
@@ -92,9 +96,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     rows.append(f"Dialogue: 0,{timestamp(0.0)},{timestamp(args.duration)},Header,,0,0,0,,{{\\fad(600,600)}}{args.title}\n")
     rows.append(f"Dialogue: 0,{timestamp(0.0)},{timestamp(args.duration)},HeaderSmall,,0,0,0,,{{\\fad(600,600)}}{args.credits}\n")
     for row in out:
+        dur_ms = int(round((row["end"] - row["start"]) * 1000))
         rows.append(
             "Dialogue: 0," + timestamp(row['start']) + "," +
-            timestamp(row['end']) + ",Lyric,,0,0,0,,{\\fad(220,260)}" +
+            timestamp(row['end']) + ",Lyric,,0,0,0,,"
+            "{\\fs" + str(args.fs_start) + "\\t(0," + str(dur_ms) + ",\\fs" +
+            str(args.fs_end) + ")\\fad(220,260)}" +
             row["text"] + "\n")
     Path(args.ass).write_text("".join(rows), encoding="utf-8")
     print(f"[lyrics] {len(out)} timed lines -> {args.json} / {args.ass}")

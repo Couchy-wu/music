@@ -4,13 +4,14 @@
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
 
-## 最新：青花瓷 · LED 频谱（完整版 3:57，三版）
+## 最新：青花瓷 · LED 频谱（完整版 3:57，彩色 / 黑白 / 歌词）
 
-完整保留原曲 **237.20 秒**，按 256 条柱高音密集 v2 场景生成 3 支 1920×1080 / 30 fps / 7116 帧视频；全曲重新校准星尘噪声（σ=13.7，高音相关 0.801），四段配色拉伸到全曲。只改 Python，**C++ 程序未动**。
+完整保留原曲 **237.20 秒**，按 256 条柱高音密集 v2 场景生成彩色、黑白、黑白带歌词三版，带歌词另增字号进度版（每句 52→80 px），共 4 支 1920×1080 / 30 fps / 7116 帧视频；全曲重新校准星尘噪声（σ=13.7，高音相关 0.801），四段配色拉伸到全曲。只改 Python，**C++ 程序未动**。
 
 - [青花瓷 · 彩色完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4)
 - [青花瓷 · 黑白完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4)
-- [青花瓷 · 黑白带歌词完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4)
+- [青花瓷 · 黑白带歌词 · 字号进度版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4)（每句 52→80 px 逐渐放大）
+- [青花瓷 · 黑白带歌词 · 固定字号版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4)
 - [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
 
 ## City of Stars · 五线谱在跳舞（40 秒高潮 · 1080p）
