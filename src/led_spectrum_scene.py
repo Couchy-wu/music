@@ -37,7 +37,7 @@ class LedSpectrumScene(SoloBase):
                  lively_dots: bool = False, fireflies: bool = False,
                  bars: int = 256, rhythm_fall: bool = False,
                  walkers: bool = False, high_density: bool = False,
-                 dense_v2: bool = False):
+                 dense_v2: bool = False, spark_dynamics: bool = False):
         self.monochrome = monochrome
         self.lively_dots = lively_dots
         self.fireflies = fireflies
@@ -45,6 +45,7 @@ class LedSpectrumScene(SoloBase):
         self.walkers = walkers
         self.high_density = high_density
         self.dense_v2 = dense_v2
+        self.spark_dynamics = spark_dynamics
         super().__init__(features_path=features_path)
         self.duration = self.n_frames / float(FPS)
         self.NBARS = int(bars)
@@ -70,6 +71,8 @@ class LedSpectrumScene(SoloBase):
             self._setup_walkers()
         if self.dense_v2:
             self._setup_dense_v2_sparks()
+        if self.spark_dynamics:
+            self._setup_spark_dynamics()
 
     # --------------------------------------------------------------- features
     def _setup_features(self):
@@ -610,11 +613,151 @@ class LedSpectrumScene(SoloBase):
             gravity = rng.uniform(30.0, 92.0, n).astype(np.float32)
             strengths = (rng.uniform(0.22, 0.62, n) *
                          (0.65 + 0.35 * boost)).astype(np.float32)
+            if self.spark_dynamics:
+                # Extra per-particle random launch strength for the audio-
+                # driven motion scene.  Peak height scales with this jitter,
+                # so the same column rise produces different arcs.
+                jit = np.clip(rng.lognormal(0.0, 0.20, n), 0.58, 1.62)
+                jit = jit.astype(np.float32)
+                vy = vy * jit
+                gravity = gravity * jit
             self.dense_v2_buckets[fi] = (
                 strengths, x0, y0, vx, vy, lives, delays, sizes, sway_amp,
                 sway_freq, phase, tw_freq, tw_phase, gravity
             )
             self.dense_v2_maxlife = max(self.dense_v2_maxlife, float(lives.max()))
+
+    def _setup_spark_dynamics(self):
+        """Audio-warped motion and rise-triggered thrown sparks.
+
+        The dense-v2 spark field keeps its 20–100 new sparks/frame count.
+        Here we add two things required by the "抛上去" motion pass:
+        * an integrated audio-level clock (energy + high + bass) warps the
+          falling motion continuously instead of using raw wall time;
+        * when a light column rises, the tallest two rises of that frame
+          throw a few sparks from the new bar top along a real ballistic arc.
+          The launch force mixes the rise amount and audio level, then a
+          log-normal random jitter keeps every arc different.
+        """
+        if not self.dense_v2:
+            raise ValueError("spark_dynamics requires dense_v2")
+        n = self.n_frames
+        drive = (0.55 * self.energy + 0.25 * self.high +
+                 0.20 * self.bass_abs).astype(np.float32)
+        rate = (0.35 + 1.30 * drive).astype(np.float32)
+        rate /= float(rate.mean())
+        self.spark_speed_rate = rate
+        flow = np.empty(n, dtype=np.float32)
+        flow[0] = 0.0
+        if n > 1:
+            flow[1:] = np.cumsum(rate[:-1], dtype=np.float64).astype(np.float32) / FPS
+        self.spark_speed_clock = flow
+
+        pulse_arr = np.array([self.beat_pulse(i / FPS) for i in range(n)],
+                             dtype=np.float32)
+        hmat = (8.0 + (self.MAX_H - 8.0) * self.vis160 *
+                (0.90 + 0.12 * self.energy)[None, :] +
+                9.0 * pulse_arr[None, :]).astype(np.float32)
+        dh = np.diff(hmat, axis=1, prepend=hmat[:, :1])
+        dh[:, 0] = 0.0
+
+        rng = np.random.default_rng(2026123101)
+        shot_acc: list[list[tuple]] = [[] for _ in range(n)]
+        shot_count = 0
+        for fi in range(1, n):
+            top = np.argpartition(dh[:, fi], -2)[-2:]
+            en = float(self.energy[fi])
+            ba = float(self.bass_abs[fi])
+            hi = float(self.high[fi])
+            audio = 0.5 * en + 0.3 * ba + 0.2 * hi
+            for k in top:
+                rise = float(dh[k, fi])
+                if rise < 6.0:
+                    continue
+                rn = min(1.0, rise / 40.0)
+                force = min(1.0, 0.25 + 0.35 * rn + 0.45 * audio)
+                ns = 1 + int(round(1.8 * rn + 1.4 * hi))
+                for _ in range(ns):
+                    jitter = float(np.clip(rng.lognormal(0.0, 0.22), 0.62, 1.58))
+                    g = float(rng.uniform(520.0, 760.0))
+                    v0 = float(-(140.0 + 420.0 * force) * jitter)
+                    life = 2.0 * abs(v0) / g
+                    x0 = float(self.bar_x[k] +
+                               rng.uniform(-self.slot, self.slot))
+                    y0 = float(self.BASE_Y - float(hmat[k, fi]) - 3.0)
+                    vx = float(rng.uniform(-55.0, 55.0) *
+                               (0.6 + 0.5 * force))
+                    size = int(rng.integers(1, 4))
+                    strength = float(np.clip(
+                        0.48 + 0.40 * force, 0.0, 1.0) *
+                        rng.uniform(0.80, 1.18))
+                    twf = float(rng.uniform(6.0, 14.0))
+                    twp = float(rng.uniform(0.0, 2.0 * math.pi))
+                    shot_acc[fi].append(
+                        (x0, y0, vx, v0, g, life, float(size),
+                         strength, twf, twp))
+                    shot_count += 1
+
+        buckets = [None] * n
+        max_life = 0.0
+        for fi, lst in enumerate(shot_acc):
+            if lst:
+                arr = np.asarray(lst, dtype=np.float32)
+                buckets[fi] = tuple(arr[:, j].copy() for j in range(arr.shape[1]))
+                max_life = max(max_life, float(arr[:, 5].max()))
+        self.lift_shot_buckets = buckets
+        self.lift_shot_lookback = int(math.ceil(max_life * FPS)) + 2
+        self.lift_shot_count = shot_count
+        self.lift_shot_max_life = max_life
+        self.spark_dynamics_stats = {
+            "spark_speed_rate_min": round(float(rate.min()), 4),
+            "spark_speed_rate_max": round(float(rate.max()), 4),
+            "spark_speed_rate_mean": round(float(rate.mean()), 4),
+            "lift_shots": int(shot_count),
+            "lift_max_life_s": round(float(max_life), 3),
+        }
+
+    def _draw_lift_sparks(self, frame, t):
+        """Draw the rise-triggered thrown sparks as short ballistic trails."""
+        fi = max(0, min(self.n_frames - 1, int(round(t * FPS))))
+        mask = np.zeros((H, W), np.uint8)
+        any_on = False
+        for f0 in range(max(0, fi - self.lift_shot_lookback), fi + 1):
+            bucket = self.lift_shot_buckets[f0]
+            if bucket is None:
+                continue
+            (x0s, y0s, vxs, vys, gs, lifes, sizes,
+             strengths, twfs, twps) = bucket
+            age = t - f0 / float(FPS)
+            act = np.flatnonzero((age > 0.0) & (age < lifes))
+            for j in act:
+                d = float(age)
+                life = float(lifes[j])
+                u = d / life
+                x = float(x0s[j]) + float(vxs[j]) * d
+                y = float(y0s[j]) + float(vys[j]) * d + 0.5 * float(gs[j]) * d * d
+                if y < 2.0 or x < 2.0 or x >= W - 2.0:
+                    continue
+                dp = max(0.0, d - 0.05)
+                xp = float(x0s[j]) + float(vxs[j]) * dp
+                yp = (float(y0s[j]) + float(vys[j]) * dp +
+                      0.5 * float(gs[j]) * dp * dp)
+                tw = 0.56 + 0.44 * math.sin(float(twfs[j]) * d + float(twps[j]))
+                alpha = max(0.0, 1.0 - u) ** 1.25 * float(strengths[j]) * tw
+                val = int(np.clip(alpha * 255.0, 0, 255))
+                if val < 7:
+                    continue
+                size = int(max(1, round(float(sizes[j]) * (0.68 + 0.32 * (1.0 - u)))))
+                cv2.line(mask, (int(round(xp)), int(round(yp))),
+                         (int(round(x)), int(round(y))),
+                         int(val * 0.55), max(1, size - 1), cv2.LINE_AA)
+                cv2.circle(mask, (int(round(x)), int(round(y))), size,
+                           val, -1, cv2.LINE_AA)
+                any_on = True
+        if any_on:
+            self.lib._add_mask(frame, mask, 0, W, gain=0.82, white=0.48)
+            self.lib._add_glow_mask(frame, mask, 0, W, gain=0.46, sigma=4.0,
+                                    white=0.14)
 
     def _draw_walkers(self, frame, t):
         fi = int(round(t * FPS))
@@ -663,11 +806,15 @@ class LedSpectrumScene(SoloBase):
         lookback = int(math.ceil(self.dense_v2_maxlife * FPS)) + 2
         mask = np.zeros((H, W), np.uint8)
         any_on = False
+        use_audio_clock = bool(getattr(self, "spark_dynamics", False))
         for f0 in range(max(0, fi - lookback), fi + 1):
             bucket = self.dense_v2_buckets[f0]
             if bucket is None:
                 continue
             age = (fi - f0) / FPS
+            flow_dt = (float(self.spark_speed_clock[fi] -
+                             self.spark_speed_clock[f0])
+                       if use_audio_clock else None)
             (strengths, x0s, y0s, vxs, vys, lives, delays, sizes,
              sway_amp, sway_freq, phase, tw_freq, tw_phase, gravity) = bucket
             for j in range(len(strengths)):
@@ -676,17 +823,24 @@ class LedSpectrumScene(SoloBase):
                 if d <= 0.0 or d >= life:
                     continue
                 prog = d / life
+                # v3: integrate the audio-level-driven clock so a loud
+                # passage speeds up the whole particle field and a quiet
+                # passage lets particles drift.  The per-particle vy and
+                # gravity jitter set in setup keeps every arc different.
+                md = (max(0.0, float(flow_dt) - float(delays[j]))
+                      if use_audio_clock else d)
+                mdp = max(0.0, md - 0.045) if use_audio_clock else max(0.0, d - 0.045)
                 fade_sway = min(1.0, d * 2.5) * (1.0 - 0.35 * prog)
                 sway = float(sway_amp[j]) * math.sin(
                     float(sway_freq[j]) * d + float(phase[j])) * fade_sway
-                x = float(x0s[j]) + float(vxs[j]) * d + sway
-                y = float(y0s[j]) + float(vys[j]) * d + float(gravity[j]) * d * d
+                x = float(x0s[j]) + float(vxs[j]) * md + sway
+                y = float(y0s[j]) + float(vys[j]) * md + float(gravity[j]) * md * md
                 dp = max(0.0, d - 0.045)
                 fade_dp = min(1.0, dp * 2.5) * (1.0 - 0.35 * (dp / life))
                 sway_p = float(sway_amp[j]) * math.sin(
                     float(sway_freq[j]) * dp + float(phase[j])) * fade_dp
-                xp = float(x0s[j]) + float(vxs[j]) * dp + sway_p
-                yp = float(y0s[j]) + float(vys[j]) * dp + float(gravity[j]) * dp * dp
+                xp = float(x0s[j]) + float(vxs[j]) * mdp + sway_p
+                yp = float(y0s[j]) + float(vys[j]) * mdp + float(gravity[j]) * mdp * mdp
                 tw = 0.58 + 0.42 * math.sin(
                     float(tw_freq[j]) * d + float(tw_phase[j]))
                 alpha = (1.0 - prog) ** 1.35 * float(strengths[j]) * tw
@@ -985,6 +1139,8 @@ class LedSpectrumScene(SoloBase):
             self._draw_walkers(frame, t)
         if self.dense_v2:
             self._draw_dense_v2_sparks(frame, t)
+        if self.spark_dynamics:
+            self._draw_lift_sparks(frame, t)
         if self.monochrome:
             grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             # A small contrast lift keeps the LED top edges legible on a

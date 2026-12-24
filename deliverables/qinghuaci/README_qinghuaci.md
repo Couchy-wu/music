@@ -1,4 +1,4 @@
-# 青花瓷 · LED 频谱（40 秒 + 3:57 完整版）
+# 青花瓷 · LED 频谱（40 秒 + 3:57 完整版 + 光点动感版）
 
 > **视频不入库**：本目录的 `*.mp4` 只保存在本地，`.gitignore` 已忽略，git 不跟踪也不推送。本文中的 `.mp4` 链接是本地相对路径；仓库只保留文档、封面图和音频母带。
 
@@ -27,7 +27,26 @@
 
 > **2026-12-24 逐字变大版（修正）**：按更正要求，字号进度改成**逐字**：唱到哪个字，哪个字从 52 px 放大到 80 px 并保持大号，还没唱到的字保持小号；到句末整句都变成大号，下一句重新从小号开始。原来的整句同步放大版与固定字号版都保留。只重编码带歌词视频，频谱、音频与 C++ 均未改动。
 
-## 最新：完整版（3:57.20）
+> **2026-12-24 光点动感版（dense v3）**：在 256 柱高音密集 v2 上只改光点运动，不改频谱/音频/C++。① 用音频电平（energy + high + bass）生成一条归一化的**变速时钟**，整片密集光点的下落速度随音乐由 0.285× 到 1.307× 连续变化；每颗再保留随机 vy/重力抖动。② 每帧找出**上升量最大的两根光柱**（上升 ≥6 px），从新柱顶向上**抛出带重力的小光点和短拖尾**；力度混合上升量与音频，再乘 0.62–1.58 的随机系数。旧完整版、歌词版全部保留。
+
+## 最新：光点动感版（完整版 3:57.20）
+
+| 文件 | 说明 |
+|---|---|
+| [qinghuaci_led_spectrum_256_dense_v3_full_1080p.mp4](qinghuaci_led_spectrum_256_dense_v3_full_1080p.mp4) | **彩色 · 光点动感版**：256 柱高音密集 v2 + 音频变速 + 柱顶抛射 |
+| [qinghuaci_led_spectrum_bw_256_dense_v3_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v3_full_1080p.mp4) | **黑白 · 光点动感版**：同规格纯灰度 |
+| [poster_qinghuaci_dense_v3_color.png](poster_qinghuaci_dense_v3_color.png) · [poster_qinghuaci_dense_v3_bw.png](poster_qinghuaci_dense_v3_bw.png) | 光点动感版封面 |
+| [dense-v3 动力学统计](../../analysis/qinghuaci_led_dense_v3_dynamics.json) | 音频时钟、抛射数量/速度/寿命与随机参数 |
+| [彩色校验](../../analysis/verification_qinghuaci_led_256_dense_v3_full.json) · [黑白校验](../../analysis/verification_qinghuaci_led_bw_256_dense_v3_full.json) | 完整版容器/音画/解码检查 |
+
+- **音频变速时钟**：`rate = 0.35 + 1.30 × (0.55·energy + 0.25·high + 0.20·bass_abs)`，再归一化到均值 1.0；实际范围 **0.285×–1.307×**，与 energy 的 r=0.978。Dense-v2 的每颗光点用积分后的时钟代替原始时间下落，所以响度高的段落整片光点更快，安静段变慢。
+- **柱顶抛射**：每帧取上升量最大的 2 根光柱，只有上升 ≥6 px 才触发；`force = 0.25 + 0.35·min(1,rise/40) + 0.45·(0.5·energy + 0.3·bass_abs + 0.2·high)`，再乘逐粒子 lognormal(0,0.22) 截断 0.62–1.58 的随机系数。初速为 `-(140 + 420·force)` px/s，重力 520–760 px/s²，回到原柱顶时结束。
+- **实测**：全曲 **44,079** 个抛射光点（6.19 个/帧，平均同时 304 个，峰值 415）；初速均值 **511 px/s**（169–885），寿命均值 1.62 s（最长 3.38 s）；dense-v2 的 20–100 颗/帧与 0.801 相关性保持不变。每个光点有独立的横向随机初速、上抛-下落弧线、拖尾与闪烁。
+- **保留项**：dense-v2 的 20–100 颗/帧光尘、题头峰值、萤火、音律下落与游走层仍按原版开启；光线/配色/字幕文件不动，本版**不带歌词**。
+
+验证：彩色 **19/19**、黑白 **20/20** 项检查全部通过。两版均为 1920×1080 / 30 fps / 7116 帧 / 237.200 s / H.264 High@L4.2 / yuv420p / BT.709 / AAC 48 kHz 立体声 320k / faststart，全片解码无错误，音画同步 0 ms，响度 −14.02 LUFS、true peak −1.92 dBTP。彩色 **230,487,011 B（7.45 Mb/s）**、黑白 **187,629,259 B（6.00 Mb/s）**；抽查的彩色帧有真实色彩，黑白最大 RGB 通道差为 0。
+
+## 完整版（3:57.20，上一版，保留）
 
 | 文件 | 说明 |
 |---|---|
@@ -341,3 +360,23 @@ FF=$(.venv/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg
 逐字变大是新默认模式（`--mode char`）。想复现上一版整句字号进度，在生成 ASS 时加
 `--mode line`，输出用旧的 `..._lyrics_progress_full_1080p.mp4` 文件名；想复现最初的固定字号版（62 px），则用
 `--mode line --fs-start 62 --fs-end 62` 并按旧 `..._lyrics_full_1080p.mp4` 文件名输出。
+
+### 光点动感版（dense v3）复现
+
+```bash
+.venv/bin/python src/render_solo.py --scene led_256_dense_v3 \
+  --features work/qinghuaci_full_features.npz --audio work/qinghuaci_full.wav \
+  --dense-v2-sigma 13.7 --render --workers 8 --crf 16 --preset slow \
+  --output deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v3_full_1080p.mp4
+.venv/bin/python src/render_solo.py --scene led_bw_256_dense_v3 \
+  --features work/qinghuaci_full_features.npz --audio work/qinghuaci_full.wav \
+  --dense-v2-sigma 13.7 --render --workers 8 --crf 16 --preset slow \
+  --output deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v3_full_1080p.mp4
+
+.venv/bin/python src/verify_full_qinghuaci.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v3_full_1080p.mp4 \
+  analysis/verification_qinghuaci_led_256_dense_v3_full.json
+.venv/bin/python src/verify_full_qinghuaci.py \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v3_full_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_256_dense_v3_full.json --monochrome
+```
