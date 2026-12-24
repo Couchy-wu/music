@@ -6,11 +6,12 @@
 
 ## 最新：青花瓷 · LED 频谱（完整版 3:57，彩色 / 黑白 / 歌词）
 
-完整保留原曲 **237.20 秒**，按 256 条柱高音密集 v2 场景生成彩色、黑白、黑白带歌词三版，带歌词另增字号进度版（每句 52→80 px），共 4 支 1920×1080 / 30 fps / 7116 帧视频；全曲重新校准星尘噪声（σ=13.7，高音相关 0.801），四段配色拉伸到全曲。只改 Python，**C++ 程序未动**。
+完整保留原曲 **237.20 秒**，按 256 条柱高音密集 v2 场景生成彩色、黑白、黑白带歌词三版；带歌词另有逐字变大版（唱到哪个字哪个字从 52→80 px，句末整句变大），共 5 支 1920×1080 / 30 fps / 7116 帧视频；全曲重新校准星尘噪声（σ=13.7，高音相关 0.801），四段配色拉伸到全曲。只改 Python，**C++ 程序未动**。
 
 - [青花瓷 · 彩色完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4)
 - [青花瓷 · 黑白完整版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4)
-- [青花瓷 · 黑白带歌词 · 字号进度版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4)（每句 52→80 px 逐渐放大）
+- [青花瓷 · 黑白带歌词 · 逐字变大版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_charprogress_full_1080p.mp4)（唱到哪个字哪个字变大，句末整句变大）
+- [青花瓷 · 黑白带歌词 · 上一版整句字号进度](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4)
 - [青花瓷 · 黑白带歌词 · 固定字号版](deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4)
 - [制作与校验说明](deliverables/qinghuaci/README_qinghuaci.md)
 

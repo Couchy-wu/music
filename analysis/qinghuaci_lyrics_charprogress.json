@@ -1,0 +1,50 @@
+{
+  "song": "青花瓷",
+  "mode": "per-character growth: each reached character grows 52 -> 80 px and stays big; whole line large by line end",
+  "line_text": "素胚勾勒出青花笔锋浓转淡",
+  "line_start_s": 21.97,
+  "line_end_s": 26.04,
+  "char_count": 12,
+  "step_ms": 297.5,
+  "grow_ms": 164,
+  "samples": [
+    {
+      "time_s": 22.3,
+      "elapsed_in_line_s": 0.33,
+      "fully_big_chars": 1,
+      "currently_growing_chars": 1,
+      "still_small_chars": 10,
+      "ink_bbox_width_px": 675,
+      "ink_bbox_height_px": 81
+    },
+    {
+      "time_s": 23.0,
+      "elapsed_in_line_s": 1.03,
+      "fully_big_chars": 3,
+      "currently_growing_chars": 1,
+      "still_small_chars": 8,
+      "ink_bbox_width_px": 752,
+      "ink_bbox_height_px": 79
+    },
+    {
+      "time_s": 24.0,
+      "elapsed_in_line_s": 2.03,
+      "fully_big_chars": 7,
+      "currently_growing_chars": 0,
+      "still_small_chars": 5,
+      "ink_bbox_width_px": 837,
+      "ink_bbox_height_px": 78
+    },
+    {
+      "time_s": 25.5,
+      "elapsed_in_line_s": 3.53,
+      "fully_big_chars": 12,
+      "currently_growing_chars": 0,
+      "still_small_chars": 0,
+      "ink_bbox_width_px": 976,
+      "ink_bbox_height_px": 79
+    }
+  ],
+  "width_increases": true,
+  "all_chars_big_at_25_5s": true
+}

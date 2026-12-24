@@ -37,6 +37,8 @@ def main() -> None:
                     help="font size at the start of each lyric line")
     ap.add_argument("--fs-end", type=int, default=80,
                     help="font size at the end of each lyric line (progress cue)")
+    ap.add_argument("--mode", choices=("char", "line"), default="char",
+                    help="char: each sung character grows and stays big; line: whole line grows")
     args = ap.parse_args()
 
     raw = ID3(args.input)["TEXT"].text[0]
@@ -97,12 +99,31 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     rows.append(f"Dialogue: 0,{timestamp(0.0)},{timestamp(args.duration)},HeaderSmall,,0,0,0,,{{\\fad(600,600)}}{args.credits}\n")
     for row in out:
         dur_ms = int(round((row["end"] - row["start"]) * 1000))
+        if args.mode == "line":
+            body = ("{\\fs" + str(args.fs_start) + "\\t(0," + str(dur_ms) + ",\\fs" +
+                    str(args.fs_end) + ")\\fad(220,260)}" + row["text"])
+        else:
+            # The embedded LRC only has line timestamps.  Split the visible
+            # line duration evenly over its characters: once a character is
+            # reached it grows from fs-start to fs-end and then stays big,
+            # so the whole line is large by the time the line ends.
+            text = row["text"]
+            n = max(1, len(text))
+            # Finish the last character growth ~0.2 s before the fade-out
+            # starts, so the "whole line large" state is actually visible.
+            span_ms = max(500, dur_ms - 500)
+            step = span_ms / n
+            grow = max(80, min(190, int(round(step * 0.55))))
+            parts = ["{\\fad(220,260)}"]
+            for i, ch in enumerate(text):
+                t0 = int(round(i * step))
+                t1 = min(dur_ms, t0 + grow)
+                parts.append("{\\fs" + str(args.fs_start) + "\\t(" + str(t0) + "," +
+                             str(t1) + ",\\fs" + str(args.fs_end) + ")}" + ch)
+            body = "".join(parts)
         rows.append(
             "Dialogue: 0," + timestamp(row['start']) + "," +
-            timestamp(row['end']) + ",Lyric,,0,0,0,,"
-            "{\\fs" + str(args.fs_start) + "\\t(0," + str(dur_ms) + ",\\fs" +
-            str(args.fs_end) + ")\\fad(220,260)}" +
-            row["text"] + "\n")
+            timestamp(row['end']) + ",Lyric,,0,0,0,," + body + "\n")
     Path(args.ass).write_text("".join(rows), encoding="utf-8")
     print(f"[lyrics] {len(out)} timed lines -> {args.json} / {args.ass}")
 

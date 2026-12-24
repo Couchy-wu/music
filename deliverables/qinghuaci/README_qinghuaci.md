@@ -25,23 +25,27 @@
 
 > **2026-12-24 字号进度版**：按确认保留固定字号歌词版，另生成一版 **逐句字号进度**：每句歌词从 **52 px** 线性放大到 **80 px**，下一句出现时重新从小号开始，字号直接显示本句播放进度；不重渲染频谱，只把新 ASS 字幕烧录到原黑白完整版。新视频 `..._lyrics_progress_full_1080p.mp4`，旧固定字号版保留。**C++ 仍未改动。**
 
+> **2026-12-24 逐字变大版（修正）**：按更正要求，字号进度改成**逐字**：唱到哪个字，哪个字从 52 px 放大到 80 px 并保持大号，还没唱到的字保持小号；到句末整句都变成大号，下一句重新从小号开始。原来的整句同步放大版与固定字号版都保留。只重编码带歌词视频，频谱、音频与 C++ 均未改动。
+
 ## 最新：完整版（3:57.20）
 
 | 文件 | 说明 |
 |---|---|
 | [qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4](qinghuaci_led_spectrum_256_dense_v2_full_1080p.mp4) | **彩色完整版**：1920×1080 / 30 fps / 7116 帧 / 237.200 s / H.264 High@L4.2 / AAC 320 kbps |
 | [qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4) | **黑白完整版**：同规格纯灰度 LED 频谱 |
-| [qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4) | **黑白带歌词 · 字号进度版（最新）**：每句 52 → 80 px 逐渐放大，下一句重置 |
+| [qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_charprogress_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_charprogress_full_1080p.mp4) | **黑白带歌词 · 逐字变大版（最新）**：唱到哪个字哪个字 52 → 80 px，句末整句变大 |
+| [qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4) | **黑白带歌词 · 整句字号进度（上一版，保留）**：每句 52 → 80 px，下一句重置 |
 | [qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4](qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_full_1080p.mp4) | **黑白带歌词 · 固定字号版（保留）**：62 px 固定字号，旧字幕版 |
-| [poster_qinghuaci_full_color.png](poster_qinghuaci_full_color.png) · [poster_qinghuaci_full_bw.png](poster_qinghuaci_full_bw.png) · [poster_qinghuaci_full_bw_lyrics.png](poster_qinghuaci_full_bw_lyrics.png) · [poster_qinghuaci_full_bw_lyrics_progress.png](poster_qinghuaci_full_bw_lyrics_progress.png) | 完整版封面 |
+| [poster_qinghuaci_full_color.png](poster_qinghuaci_full_color.png) · [poster_qinghuaci_full_bw.png](poster_qinghuaci_full_bw.png) · [poster_qinghuaci_full_bw_lyrics.png](poster_qinghuaci_full_bw_lyrics.png) · [poster_qinghuaci_full_bw_lyrics_progress.png](poster_qinghuaci_full_bw_lyrics_progress.png) · [poster_qinghuaci_full_bw_lyrics_charprogress.png](poster_qinghuaci_full_bw_lyrics_charprogress.png) | 完整版封面 |
 
 - **全曲不裁剪**：源 MP3 237.20 秒 → 48 kHz / 16-bit 立体声 WAV；0.35 s 淡入、1.3 s 淡出；响度 −11.84 → **−14.00 LUFS**（增益 −2.16 dB，true peak −1.96 dBTP）。全片 7116 帧、410 个 beat（105.88 BPM）。
 - **配色时间轴**：沿用 40 秒版的 26 / 25.5 / 25.5 / 23% 比例并拉伸到全曲 —— 热力 0–61.67 s、彩虹 61.67–122.16 s、冰蓝 122.16–182.64 s、热力 182.64–237.20 s。
-- **歌词**：来自音频文件内嵌的 `ID3 TEXT` LRC（不是重新听写）；`latin-1 → GBK` 解码后 40 句。首句 00:21.97，末句 03:32.40；每句自然长句保持 3–6.5 秒，换句/长间奏留白。`.ass` 字幕用 Songti SC 白字黑边；左上角常驻「周杰伦 · 青花瓷」与词曲编信息，字幕在片头/片尾与视频一起淡入淡出。字号进度版每句用 ASS `\fs52 → \fs80` 的时长变换；开头/中段/末段实测该句墨迹宽度 **672 → 809 → 958 px**，单调递增，见 [字号进度测量](../../analysis/qinghuaci_lyrics_font_progress.json)。
+- **歌词**：来自音频文件内嵌的 `ID3 TEXT` LRC（不是重新听写）；`latin-1 → GBK` 解码后 40 句。首句 00:21.97，末句 03:32.40；每句自然长句保持 3–6.5 秒，换句/长间奏留白。`.ass` 字幕用 Songti SC 白字黑边；左上角常驻「周杰伦 · 青花瓷」与词曲编信息，字幕在片头/片尾与视频一起淡入淡出。上一版整句字号进度版每句用 ASS `\fs52 → \fs80` 的整句动画，实测墨迹宽度 **672 → 809 → 958 px**，见 [上一版测量](../../analysis/qinghuaci_lyrics_font_progress.json)。
+- **逐字变大（最新）**：原 LRC 只有句级时间戳，按每句显示时长 ÷ 字符数等分每字时刻；唱到哪个字，该字用 ASS `\t` 从 52 px 放大到 80 px 并保持，还没唱到的字保持小号，句末整句 80 px。首句在 22.3 / 23.0 / 24.0 / 25.5 s 的已变大字数实测为 **1 → 3 → 7 → 12**，墨迹宽度 **675 → 752 → 837 → 976 px**，见 [逐字进度测量](../../analysis/qinghuaci_lyrics_charprogress.json)。句末留约 0.2 s 整句大写后再淡出。
 - **分析文件**：[全曲分析](../../analysis/qinghuaci_full_analysis.json) · [全曲选段/beat](../../analysis/qinghuaci_full_selection.json) · [响度](../../analysis/qinghuaci_full_loudness.json) · [歌词时间轴](../../analysis/qinghuaci_full_lyrics.json) · [ASS 字幕](../../analysis/qinghuaci_full_lyrics.ass) · [星尘统计](../../analysis/qinghuaci_led_256_dense_v2_full_sparks.json)
-- **校验**：[彩色](../../analysis/verification_qinghuaci_led_256_dense_v2_full.json) · [黑白](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_full.json) · [黑白带歌词（固定字号）](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_full.json) · [黑白带歌词（字号进度）](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_progress_full.json)
+- **校验**：[彩色](../../analysis/verification_qinghuaci_led_256_dense_v2_full.json) · [黑白](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_full.json) · [黑白带歌词（固定字号）](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_full.json) · [黑白带歌词（整句字号进度）](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_progress_full.json) · [黑白带歌词（逐字变大）](../../analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_charprogress_full.json)
 
-验证：彩色 **19/19**、黑白 **20/20**、黑白带歌词固定字号 **22/22**、字号进度 **22/22** 项检查全部通过。四版均为 7116 帧 / 30 fps / 237.200 s、H.264 High@L4.2、1920×1080、yuv420p、BT.709、AAC 48 kHz 立体声 320k、faststart、全片解码无错误；解码音频 −14.02 LUFS / true peak −1.92 dBTP，与 48 kHz 母带相关 0.999941、同步偏移 0 ms。黑白各版的抽查帧最大 RGB 通道差为 0；字号进度版在 25.8 s 的字幕区平均像素差 13.04，而在 15.0 s 间奏仅 0.035，确认歌词只在对应时间出现。文件大小：彩色 196,712,847 B（6.31 Mb/s）· 黑白 156,659,831 B（4.96 Mb/s）· 固定字号歌词 154,505,958 B（4.89 Mb/s）· 字号进度 168,858,047 B（5.37 Mb/s）。
+验证：彩色 **19/19**、黑白 **20/20**、黑白带歌词固定字号 **22/22**、整句字号进度 **22/22**、逐字变大 **22/22** 项检查全部通过。五版均为 7116 帧 / 30 fps / 237.200 s、H.264 High@L4.2、1920×1080、yuv420p、BT.709、AAC 48 kHz 立体声 320k、faststart、全片解码无错误；解码音频 −14.02 LUFS / true peak −1.92 dBTP，与 48 kHz 母带相关 0.999941、同步偏移 0 ms。黑白各版的抽查帧最大 RGB 通道差为 0；逐字变大版在 25.8 s 的字幕区平均像素差 13.52，而在 15.0 s 间奏仅 0.035，确认歌词只在对应时间出现。文件大小：彩色 196,712,847 B（6.31 Mb/s）· 黑白 156,659,831 B（4.96 Mb/s）· 固定字号歌词 154,505,958 B（4.89 Mb/s）· 整句字号进度 168,858,047 B（5.37 Mb/s）· 逐字变大 161,151,098 B（5.11 Mb/s）。
 
 ## 成片
 
@@ -306,7 +310,7 @@
   --dense-v2-sigma 13.7 --render --workers 8 --crf 16 --preset slow \
   --output deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4
 
-# 4) 黑白 → 黑白带歌词字号进度版（逐句 52→80，只重编码视频，音频直接 copy）
+# 4) 黑白 → 黑白带歌词逐字变大版（默认 --mode char；只重编码视频，音频直接 copy）
 FF=$(.venv/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
 "$FF" -hide_banner -loglevel warning -y \
   -i deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4 \
@@ -315,10 +319,10 @@ FF=$(.venv/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg
   -x264-params keyint=60:min-keyint=30:scenecut=0:aq-mode=3 -pix_fmt yuv420p \
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv \
   -c:a copy -t 237.200 -movflags +faststart \
-  -metadata 'title=青花瓷 — LED 频谱 256 柱（黑白 · 歌词 · 字号进度 · 完整版）' \
+  -metadata 'title=青花瓷 — LED 频谱 256 柱（黑白 · 歌词 · 逐字变大 · 完整版）' \
   -metadata 'artist=周杰伦' -metadata 'album=青花瓷 — LED Spectrum Study' \
-  -metadata 'comment=Monochrome full-song LED spectrum; line-wise lyric font size 52 to 80 shows progress through each lyric line.' \
-  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4
+  -metadata 'comment=Monochrome full-song LED spectrum; each sung lyric character grows from 52 to 80 px, so the whole line is large by its end.' \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_charprogress_full_1080p.mp4
 
 # 5) 校验（完整版）
 .venv/bin/python src/verify_full_qinghuaci.py \
@@ -328,11 +332,12 @@ FF=$(.venv/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg
   deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4 \
   analysis/verification_qinghuaci_led_bw_256_dense_v2_full.json --monochrome
 .venv/bin/python src/verify_full_qinghuaci.py \
-  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_progress_full_1080p.mp4 \
-  analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_progress_full.json \
+  deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_lyrics_charprogress_full_1080p.mp4 \
+  analysis/verification_qinghuaci_led_bw_256_dense_v2_lyrics_charprogress_full.json \
   --monochrome \
   --lyrics-diff deliverables/qinghuaci/qinghuaci_led_spectrum_bw_256_dense_v2_full_1080p.mp4
 ```
 
-旧固定字号版（62 px）仍保留；想复现它，在生成 ASS 时加
-`--fs-start 62 --fs-end 62`，其余步骤同上但输出用旧的 `..._lyrics_full_1080p.mp4` 文件名。
+逐字变大是新默认模式（`--mode char`）。想复现上一版整句字号进度，在生成 ASS 时加
+`--mode line`，输出用旧的 `..._lyrics_progress_full_1080p.mp4` 文件名；想复现最初的固定字号版（62 px），则用
+`--mode line --fs-start 62 --fs-end 62` 并按旧 `..._lyrics_full_1080p.mp4` 文件名输出。
