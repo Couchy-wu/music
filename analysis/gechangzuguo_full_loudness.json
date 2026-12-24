@@ -1,0 +1,29 @@
+{
+  "input": "music/东方红合唱队 - 歌唱祖国.mp3",
+  "duration_seconds": 188.301,
+  "before": {
+    "input_i": "-9.49",
+    "input_tp": "-0.85",
+    "input_lra": "3.50",
+    "input_thresh": "-19.54",
+    "output_i": "-13.95",
+    "output_tp": "-4.66",
+    "output_lra": "3.50",
+    "output_thresh": "-23.99",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.05"
+  },
+  "after": {
+    "input_i": "-14.00",
+    "input_tp": "-5.37",
+    "input_lra": "3.50",
+    "input_thresh": "-24.04",
+    "output_i": "-13.95",
+    "output_tp": "-4.65",
+    "output_lra": "3.50",
+    "output_thresh": "-23.99",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.05"
+  },
+  "gain_db": -4.51
+}

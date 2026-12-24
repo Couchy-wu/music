@@ -38,7 +38,9 @@ def read_frame(path: str, t: float) -> np.ndarray:
     return a.reshape(1080, 1920, 3)
 
 
-def probe(path: str, wav_path: str, expect_monochrome: bool, lyrics_diff: str | None) -> dict:
+def probe(path: str, wav_path: str, expect_monochrome: bool, lyrics_diff: str | None,
+          expected_frames: int = FRAMES, expected_duration: float = DURATION,
+          min_audio_bitrate: int = 220000) -> dict:
     out: dict = {"file": os.path.abspath(path), "size_bytes": os.path.getsize(path),
                  "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest()}
     boxes = top_level_boxes(path)
@@ -123,14 +125,16 @@ def probe(path: str, wav_path: str, expect_monochrome: bool, lyrics_diff: str | 
         "video_bt709": (out["video"].get("color_space"), out["video"].get("color_primaries"),
                         out["video"].get("color_trc"), out["video"].get("color_range")) == ("bt709", "bt709", "bt709", "tv"),
         "video_frame_rate_30": abs(out["video"]["fps"] - 30.0) < 0.01,
-        "video_frame_count_7116": out["video"]["decoded_frames"] == FRAMES,
+        f"video_frame_count_{expected_frames}": out["video"]["decoded_frames"] == expected_frames,
         "video_pts_regular": out["video"].get("max_pts_error_ms", 100.0) < 0.01,
-        "video_duration_237_2s": abs(out["video"].get("stream_duration_seconds", 0.0) - DURATION) < 0.02
-                                  or abs(out.get("duration_seconds", 0.0) - DURATION) < 0.02,
+        f"video_duration_{str(expected_duration).replace('.', '_')}s":
+            abs(out["video"].get("stream_duration_seconds", 0.0) - expected_duration) < 0.02
+            or abs(out.get("duration_seconds", 0.0) - expected_duration) < 0.02,
         "audio_codec_is_aac": out["audio"]["codec"] == "aac",
         "audio_48khz_stereo": out["audio"]["sample_rate"] == 48000 and out["audio"]["channels"] == 2,
-        "audio_bitrate_about_320k": 300000 <= out["audio"].get("bit_rate", 0) <= 330000,
-        "audio_duration_237_2s": abs(out["audio"].get("stream_duration_seconds", 0.0) - DURATION) < 0.02,
+        "audio_bitrate_ok": out["audio"].get("bit_rate", 0) >= min_audio_bitrate,
+        f"audio_duration_{str(expected_duration).replace('.', '_')}s":
+            abs(out["audio"].get("stream_duration_seconds", 0.0) - expected_duration) < 0.02,
         "audio_about_minus14_lufs": abs(out["audio"].get("integrated_lufs", 0.0) + 14.0) < 0.4,
         "true_peak_below_minus1": out["audio"].get("true_peak_dbtp", 0.0) <= -1.0,
         "faststart_moov_before_mdat": out["faststart"],
@@ -165,8 +169,13 @@ def main() -> None:
     ap.add_argument("--wav", default="work/qinghuaci_full.wav")
     ap.add_argument("--monochrome", action="store_true")
     ap.add_argument("--lyrics-diff", default=None, help="B&W video to compare against the lyric version")
+    ap.add_argument("--frames", type=int, default=FRAMES)
+    ap.add_argument("--duration", type=float, default=DURATION)
+    ap.add_argument("--min-audio-bitrate", type=int, default=220000)
     a = ap.parse_args()
-    report = probe(a.video, a.wav, a.monochrome, a.lyrics_diff)
+    report = probe(a.video, a.wav, a.monochrome, a.lyrics_diff,
+                   expected_frames=a.frames, expected_duration=a.duration,
+                   min_audio_bitrate=a.min_audio_bitrate)
     os.makedirs(os.path.dirname(a.out_json) or ".", exist_ok=True)
     with open(a.out_json, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2)

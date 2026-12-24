@@ -4,7 +4,16 @@
 
 把 `music/` 中的演唱会 MP3 截成高潮 40 秒，用实时 FFT 频谱、海浪、频谱柱状图、中心玻璃球与粒子效果生成的 1080p 音乐视觉短片。
 
-## 最新：青花瓷 · LED 频谱 · 光点动感版（完整版 3:57）
+## 最新：歌唱祖国 · LED 频谱 · 光点动感完整版（3:08）
+
+把同一套 dense-v3 光点动感算法用于《歌唱祖国》全曲 **188.301 秒**：音频电平驱动变速时钟 + 每帧 top2 上升光柱的弹道光点，**无歌词**，彩色 / 黑白各一支；按本曲的高音分布重新校准 dense-v2 的噪声参数（seed 492 / sigma 15.196，高音相关 0.799984）。
+
+- [歌唱祖国 · 彩色光点动感版（完整版）](deliverables/gechangzuguo/gechangzuguo_led_spectrum_256_dense_v3_full_1080p.mp4)
+- [歌唱祖国 · 黑白光点动感版（完整版）](deliverables/gechangzuguo/gechangzuguo_led_spectrum_bw_256_dense_v3_full_1080p.mp4)
+- 封面：[彩色](deliverables/gechangzuguo/poster_gechangzuguo_dense_v3_color.png) · [黑白](deliverables/gechangzuguo/poster_gechangzuguo_dense_v3_bw.png)
+- [算法原理详解](docs/qinghuaci_dense_v3_algorithm.md) · [动力学统计](analysis/gechangzuguo_led_dense_v3_dynamics.json) · [制作与校验说明](deliverables/gechangzuguo/README_gechangzuguo.md)
+
+## 青花瓷 · LED 频谱 · 光点动感版（完整版 3:57）
 
 在上一次 256 柱高音密集 v2 基础上只改光点运动：音频电平（energy + high + bass）驱动一条 **0.285×–1.307×** 的变速时钟，让整片光点的下落速度随响度变化；每帧找出上升量最大的 2 根光柱（≥6 px），从新柱顶以**上抛—回落**的弹道抛出一小群光点，力度结合上升量与音频并乘随机系数。**不带歌词**；只改 Python，C++ 未动。
 

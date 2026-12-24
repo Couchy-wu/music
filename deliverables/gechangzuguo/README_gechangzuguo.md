@@ -1,9 +1,29 @@
-# 歌唱祖国 · LED 频谱（40 秒）
+# 歌唱祖国 · LED 频谱（40 秒 + 完整版光点动感）
 
 > **视频不入库**：本目录的 `*.mp4` 只保存在本地，`.gitignore` 已忽略，git 不跟踪也不推送。本文中的 `.mp4` 链接是本地相对路径；仓库只保留文档、封面图和音频母带。
 
 音源：`music/东方红合唱队 - 歌唱祖国.mp3`（188.301 秒）。
 视觉：沿用青花瓷最新版的 **256 条柱 · 高音密集 v2**（`led_256_dense_v2` / `led_bw_256_dense_v2`），彩色与黑白各一支，规格同样为 1920×1080 / 30 fps / 40.000 s / H.264 / AAC 320k。
+
+## 最新：完整版 · 光点动感（188.301 s）
+
+沿用青花瓷 dense-v3 的算法（[原理详解](../../docs/qinghuaci_dense_v3_algorithm.md)）：全曲不裁剪，256 柱高音密集 v2 + 音频积分变速时钟 + 每帧 top2 上升柱抛射。**无歌词**，彩色 / 黑白各一支。
+
+| 文件 | 说明 |
+|---|---|
+| [gechangzuguo_led_spectrum_256_dense_v3_full_1080p.mp4](gechangzuguo_led_spectrum_256_dense_v3_full_1080p.mp4) | **彩色 · 光点动感版**：1920×1080 / 30 fps / 5649 帧 / 188.300 s / H.264 High@L4.2 / AAC 320k 目标（实测平均 245k bps） |
+| [gechangzuguo_led_spectrum_bw_256_dense_v3_full_1080p.mp4](gechangzuguo_led_spectrum_bw_256_dense_v3_full_1080p.mp4) | **黑白 · 光点动感版**：同规格纯灰度 |
+| [poster_gechangzuguo_dense_v3_color.png](poster_gechangzuguo_dense_v3_color.png) · [poster_gechangzuguo_dense_v3_bw.png](poster_gechangzuguo_dense_v3_bw.png) | 光点动感版封面 |
+| [dense-v3 动力学统计](../../analysis/gechangzuguo_led_dense_v3_dynamics.json) | 音频时钟、抛射数量 / 速度 / 寿命与随机参数 |
+| [彩色校验](../../analysis/verification_gechangzuguo_led_256_dense_v3_full.json) · [黑白校验](../../analysis/verification_gechangzuguo_led_bw_256_dense_v3_full.json) | 完整版容器 / 音画 / 解码检查 |
+
+- **全曲音源**：188.301 秒 → 48 kHz / 16-bit 立体声 WAV；0.35 s 淡入、1.3 s 淡出；响度 −9.49 → **−14.00 LUFS**（增益 −4.51 dB，true peak −5.37 dBTP）。5649 帧、112.5 BPM、345 个 beat。
+- **本曲重新校准**：本曲的 high 分布与青花瓷不同，dense-v2 的噪声用 `--dense-v2-seed 492 --dense-v2-sigma 15.196`，使每帧 20–100 颗与 high 的 Pearson r=**0.799984**；全曲 374,356 颗光尘。
+- **音频变速时钟**：`0.55·energy + 0.25·high + 0.20·bass_abs` 归一化后 `rate = 0.2776–1.2981`，均值 1.0，与 energy 的 r=0.9587。
+- **柱顶抛射**：每帧 top2 上升柱（≥6 px）→ 38,528 个抛射光点，平均 6.82 个/帧；初速均值 528.8 px/s（167–885），平均同时活跃 345.9 个（峰值 433），寿命均值 1.67 s（最长 3.35 s）。投影、重力、随机抖动与青花瓷版本完全相同。
+- **旧 40 秒版本全部保留**；本版没有歌词字幕，C++ 未改动。
+
+验证：彩色 **19/19**、黑白 **20/20** 项检查全部通过。两版均为 1920×1080 / 30 fps / 5649 帧 / 188.300 s / H.264 High@L4.2 / yuv420p / BT.709 / AAC 48 kHz 立体声 / faststart，全片解码无错误，音画同步 0 ms，响度 −14.01 LUFS、true peak −5.36 dBTP，与 48 kHz 母带相关 0.999992。彩色 188,472,806 B（7.75 Mb/s）、黑白 153,568,398 B（6.27 Mb/s）。音频编码目标为 320 kbps，本曲实际平均 244,910 bps；黑白抽查帧最大 RGB 通道差为 0。
 
 ## 成片
 

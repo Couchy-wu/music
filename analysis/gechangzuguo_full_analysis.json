@@ -1,0 +1,15 @@
+{
+  "input": "music/东方红合唱队 - 歌唱祖国.mp3",
+  "duration_seconds": 188.301,
+  "sample_rate": 48000,
+  "channels": 2,
+  "bpm": 112.5,
+  "beats": 345,
+  "gain_db": -4.51,
+  "after_i": -14.0,
+  "after_tp": -5.37,
+  "wav": "work/gechangzuguo_full.wav",
+  "features": "work/gechangzuguo_full_features.npz",
+  "selection": "analysis/gechangzuguo_full_selection.json",
+  "frames": 5649
+}

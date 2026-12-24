@@ -1,0 +1,42 @@
+{
+  "song": "歌唱祖国",
+  "variant": "dense_v3 — audio-speed sparks + rise-triggered ballistic throws",
+  "duration_seconds": 188.3,
+  "frames": 5649,
+  "fps": 30,
+  "inherits": "led_256_dense_v2 (256 columns, lively dots, fireflies, rhythm fall, walkers, dense v2)",
+  "audio_clock": {
+    "formula": "rate = (0.35 + 1.30*(0.55*energy + 0.25*high + 0.20*bass_abs)); normalised to mean 1.0",
+    "min": 0.2776,
+    "max": 1.2981,
+    "mean": 1.0,
+    "corr_with_energy": 0.9587,
+    "effect": "the dense-v2 particle field moves faster in loud passages and drifts in quiet passages; per-particle vy/gravity jitter lognormal(0,0.20) clipped 0.58–1.62"
+  },
+  "dense_v2": {
+    "high_corr": 0.799984,
+    "total_sparks": 374356,
+    "sparks_per_frame_min": 20,
+    "sparks_per_frame_max": 100,
+    "calibration_seed": 492,
+    "calibration_sigma": 15.196
+  },
+  "rise_throw": {
+    "trigger": "top 2 columns by positive height rise each frame; rise >= 6 px",
+    "force": "min(1, 0.25 + 0.35*min(1,rise/40) + 0.45*(0.5*energy+0.3*bass_abs+0.2*high)); lognormal(0,0.22) clipped 0.62–1.58 per particle",
+    "launch_speed_mean_px_s": 528.8,
+    "launch_speed_min_px_s": 167.3,
+    "launch_speed_max_px_s": 884.8,
+    "shot_count": 38528,
+    "shots_per_frame_mean": 6.82,
+    "shots_per_frame_max": 8,
+    "mean_active_shots": 345.9,
+    "max_active_shots": 433,
+    "life_mean_s": 1.67,
+    "life_p90_s": 2.24,
+    "life_max_s": 3.35,
+    "mean_size": 2.01,
+    "mean_strength": 0.831,
+    "frame_mean_launch_speed_vs_energy_r": 0.4342
+  }
+}
