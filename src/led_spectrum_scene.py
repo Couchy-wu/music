@@ -19,6 +19,7 @@ import os
 
 import cv2
 import numpy as np
+from scipy.signal import find_peaks
 
 from solo_renderer import SoloBase, add_gaussian_mask, base_gradient
 from tidal_renderer import FPS, H, W, smoothstep
@@ -37,7 +38,7 @@ class LedSpectrumScene(SoloBase):
                  lively_dots: bool = False, fireflies: bool = False,
                  bars: int = 256, rhythm_fall: bool = False,
                  walkers: bool = False, high_density: bool = False,
-                 dense_v2: bool = False):
+                 dense_v2: bool = False, rainstorm: bool = False):
         self.monochrome = monochrome
         self.lively_dots = lively_dots
         self.fireflies = fireflies
@@ -45,6 +46,7 @@ class LedSpectrumScene(SoloBase):
         self.walkers = walkers
         self.high_density = high_density
         self.dense_v2 = dense_v2
+        self.rainstorm = rainstorm
         super().__init__(features_path=features_path)
         self.duration = self.n_frames / float(FPS)
         self.NBARS = int(bars)
@@ -70,6 +72,8 @@ class LedSpectrumScene(SoloBase):
             self._setup_walkers()
         if self.dense_v2:
             self._setup_dense_v2_sparks()
+        if self.rainstorm:
+            self._setup_rainstorm()
 
     # --------------------------------------------------------------- features
     def _setup_features(self):
@@ -711,6 +715,345 @@ class LedSpectrumScene(SoloBase):
             self.lib._add_glow_mask(frame, mask, 0, W, gain=0.36, sigma=4.2,
                                     white=0.12)
 
+    # ------------------------------------------------------------ rain storm
+    def _setup_rainstorm(self):
+        """Stateless three-layer rain system for the full-song storm scene.
+
+        The rain drops are lines that fall to the LED floor at BASE_Y.  Their
+        analytically computed landing times produce two extra populations:
+        small upward splash particles and concentric ground ripples.  Bass
+        drives density, mid drives the wind/slant/streak length, high drives
+        the small splash sparks, onset peaks add local bursts of big drops,
+        beats add large ground rings, and occasional bass peaks make thunder.
+        """
+        rng = np.random.default_rng(2026122601)
+        n = self.n_frames
+        ground = float(self.BASE_Y)
+        self.rain_ground_y = ground
+        bass = self.bass_abs.astype(np.float64)
+        mid = self.mid_abs.astype(np.float64)
+        high = self.high.astype(np.float64)
+        onset = self.onset_raw.astype(np.float64)
+
+        def slant_at(fi: int) -> float:
+            return (float(mid[fi]) - 0.5) * 0.75 + 0.15 * math.sin(
+                2.0 * math.pi * (fi / float(FPS)) / 11.0 + 0.6)
+
+        drop_acc: list[list[tuple]] = [[] for _ in range(n)]
+        expected = 0.8 + 9.0 * bass + 10.0 * onset
+        for fi in range(n):
+            count = min(34, int(rng.poisson(float(expected[fi]))))
+            if count <= 0:
+                continue
+            sl = slant_at(fi)
+            hf = float(high[fi])
+            m = float(mid[fi])
+            for _ in range(count):
+                y0 = float(rng.uniform(-110.0, 20.0))
+                vy = float(rng.uniform(520.0, 1080.0) * (0.88 + 0.18 * m))
+                x0 = float(rng.uniform(24.0, W - 24.0))
+                ln = float(18.0 + 46.0 * m + rng.uniform(0.0, 24.0))
+                strength = float(rng.uniform(0.32, 0.78) * (0.78 + 0.32 * hf))
+                drop_acc[fi].append((x0, y0, vy * sl, vy, ln, strength, 1))
+
+        # Onset peaks become local heavy-rain bursts.  Only the strongest
+        # peaks are used, otherwise the whole song would be a continuous
+        # onset storm and the accent would lose meaning.
+        peaks, props = find_peaks(onset, height=0.55, distance=18)
+        selected = (np.argsort(props["peak_heights"])[-28:]
+                    if len(peaks) else np.arange(0))
+        burst_count = 0
+        for pi in selected:
+            fi0 = int(peaks[int(pi)])
+            st = float(onset[fi0])
+            center = float(rng.uniform(320.0, W - 320.0))
+            half = float(rng.uniform(170.0, 290.0))
+            nb = int(round(5.0 + 11.0 * st))
+            for _ in range(nb):
+                fi = int(min(n - 1, fi0 + int(rng.integers(0, 7))))
+                x0 = float(np.clip(rng.normal(center, half * 0.55), 24.0, W - 24.0))
+                y0 = float(rng.uniform(-150.0, 10.0))
+                vy = float(rng.uniform(690.0, 1220.0))
+                ln = float(rng.uniform(72.0, 152.0))
+                strength = float(rng.uniform(0.82, 1.0))
+                drop_acc[fi].append(
+                    (x0, y0, vy * slant_at(fi), vy, ln, strength, int(rng.integers(2, 4))))
+                burst_count += 1
+
+        # Resolve every drop's collision with the floor once, at setup time.
+        hit_acc: list[list[tuple]] = [[] for _ in range(n)]
+        active_delta = np.zeros(n + 1, dtype=np.int32)
+        total_drops = 0
+        for fi, lst in enumerate(drop_acc):
+            for x0, y0, vx, vy, ln, strength, width in lst:
+                life = (ground - y0) / vy
+                if life <= 0:
+                    continue
+                total_drops += 1
+                active_delta[fi] += 1
+                active_delta[min(n, fi + int(math.ceil(life * FPS)))] -= 1
+                xland = x0 + vx * life
+                if not (4.0 <= xland < W - 4.0):
+                    continue
+                tland = fi / float(FPS) + life
+                bi = int(math.ceil(tland * FPS))
+                if bi >= n:
+                    continue
+                hit_acc[bi].append((float(tland), float(xland), float(strength),
+                                    int(width), float(high[bi])))
+
+        splash_acc: list[list[tuple]] = [[] for _ in range(n)]
+        ripple_acc: list[list[tuple]] = [[] for _ in range(n)]
+        for bi, hits in enumerate(hit_acc):
+            for tland, xland, strength, width, hi in hits:
+                big = 1.0 if width >= 2 else 0.0
+                ns = max(2, min(16, int(round(
+                    2.0 + 6.0 * hi + 7.0 * big + 2.0 * strength))))
+                for _ in range(ns):
+                    ang = float(rng.uniform(0.06 * math.pi, 0.94 * math.pi))
+                    spd = float(rng.uniform(55.0, 135.0) *
+                                (0.78 + 0.42 * hi + 0.35 * big))
+                    vx = math.cos(ang) * spd
+                    vy = -math.sin(ang) * spd
+                    life = float(rng.uniform(0.16, 0.34) * (1.0 + 0.35 * big))
+                    size = int(rng.integers(1, 3)) + (1 if big > 0 else 0)
+                    delay = float(rng.uniform(0.0, 0.018))
+                    sstr = float(min(1.0, 0.36 + 0.32 * hi + 0.32 * strength))
+                    twf = float(rng.uniform(8.0, 22.0))
+                    twp = float(rng.uniform(0.0, 2.0 * math.pi))
+                    splash_acc[bi].append(
+                        (tland, xland, vx, vy, life, float(size), delay,
+                         sstr, twf, twp))
+                if big > 0 or rng.random() < 0.42:
+                    maxr = float((22.0 + 55.0 * strength) * (1.9 if big else 1.0))
+                    life = float((0.45 + 0.22 * strength) *
+                                 (1.25 if big else 1.0))
+                    ripple_acc[bi].append(
+                        (tland, xland, maxr, life,
+                         float(rng.uniform(0.0, 2.0 * math.pi)),
+                         float(min(1.0, 0.45 + 0.4 * strength + 0.2 * hi))))
+
+        # Every beat adds a large concentric ground ripple at the currently
+        # tallest bar; these read as the beat's visible "impact".
+        self.rain_beat_ripples = 0
+        for bt, bs in zip(self.beats, self.beat_strength):
+            fbi = int(round(float(bt) * FPS))
+            if fbi < 0 or fbi >= n:
+                continue
+            k = int(np.argmax(self.vis160[:, fbi]))
+            x = float(np.clip(self.bar_x[k], 320.0, W - 320.0))
+            ripple_acc[fbi].append(
+                (float(bt), x, float(150.0 + 180.0 * float(bs)),
+                 float(0.85 + 0.26 * float(bs)),
+                 float(rng.uniform(0.0, 2.0 * math.pi)), float(bs)))
+            self.rain_beat_ripples += 1
+
+        def packed(acc: list[list[tuple]]):
+            out = [None] * n
+            for fi, lst in enumerate(acc):
+                if lst:
+                    arr = np.asarray(lst, dtype=np.float32)
+                    out[fi] = tuple(arr[:, j].copy() for j in range(arr.shape[1]))
+            return out
+
+        self.rain_drop_buckets = packed(drop_acc)
+        self.rain_splash_buckets = packed(splash_acc)
+        self.rain_ripple_buckets = packed(ripple_acc)
+
+        # Bass peaks select occasional thunder events (decaying light pulse
+        # plus a generated forked bolt).  Keep roughly one every 10 seconds.
+        thr, _ = find_peaks(bass, height=np.percentile(bass, 99.5), distance=45)
+        self.rain_thunder_env = np.zeros(n, dtype=np.float32)
+        rngt = np.random.default_rng(2026122602)
+        events = []
+        low = float(bass[thr].min()) if len(thr) else 0.0
+        highp = float(bass[thr].max()) if len(thr) else 1.0
+        for fi0 in thr:
+            st = float(np.clip(0.65 + 0.35 * (bass[fi0] - low) / (highp - low + 1e-9),
+                               0.65, 1.0))
+            for lag in range(int(0.5 * FPS) + 1):
+                if fi0 + lag < n:
+                    v = st * math.exp(-(lag / float(FPS)) / 0.105)
+                    self.rain_thunder_env[fi0 + lag] = max(
+                        float(self.rain_thunder_env[fi0 + lag]), float(v))
+            bx = float(rngt.uniform(360.0, W - 360.0))
+            path = []
+            for j in range(17):
+                yy = -4.0 + (ground - 44.0) * j / 16.0
+                if 0 < j < 16:
+                    bx = float(np.clip(bx + rngt.uniform(-27.0, 27.0), 20.0, W - 20.0))
+                path.append((int(round(bx)), int(round(yy))))
+            branches = []
+            for anchor in (path[4], path[8], path[11]):
+                bx0, by0 = anchor
+                branch = [(bx0, by0)]
+                for _ in range(4):
+                    bx0 += int(rngt.integers(18, 55)) * (1 if rngt.random() < 0.5 else -1)
+                    by0 += int(rngt.integers(22, 56))
+                    branch.append((bx0, by0))
+                branches.append(branch)
+            events.append((float(fi0) / FPS, st, path, branches))
+        self.rain_thunder_events = events
+        self.rain_thunder_count = len(events)
+
+        active = np.cumsum(active_delta[:-1])
+        self.rain_drop_max_life = 1.7
+        self.rain_splash_lookback = 20
+        self.rain_ripple_lookback = 40
+        self.rain_stats = {
+            "total_drops": int(total_drops),
+            "mean_active_drops_estimate": round(float(active.mean()), 1),
+            "max_active_drops_estimate": int(active.max()),
+            "onset_bursts": int(len(selected)),
+            "onset_burst_drops": int(burst_count),
+            "splash_particles": int(sum(len(a) for a in splash_acc)),
+            "ripple_rings": int(sum(len(a) for a in ripple_acc)),
+            "beat_ripples": int(self.rain_beat_ripples),
+            "thunder_events": int(len(events)),
+        }
+
+    def _draw_rainstorm(self, frame, f, t):
+        fi = max(0, min(self.n_frames - 1, int(f)))
+        bass = float(self.bass_abs[fi])
+        high = float(self.high[fi])
+        ground = self.rain_ground_y
+        rain_mask = np.zeros((H, W), np.uint8)
+        splash_mask = np.zeros((H, W), np.uint8)
+        ripple_mask = np.zeros((H, W), np.uint8)
+
+        # Layer 1: slanted falling rain lines.  The tail uses the stored
+        # velocity so the line angle follows the current mid-band wind.
+        for f0 in range(max(0, fi - int(math.ceil(1.7 * FPS))), fi + 1):
+            bucket = self.rain_drop_buckets[f0]
+            if bucket is None:
+                continue
+            x0s, y0s, vxs, vys, lens, strgs, widths = bucket
+            age = t - f0 / float(FPS)
+            ys = y0s + vys * age
+            act = np.flatnonzero((age > 0.0) & (ys < ground))
+            if act.size == 0:
+                continue
+            for j in act:
+                y = float(ys[j])
+                x = float(x0s[j] + vxs[j] * age)
+                ln = float(lens[j])
+                vy = float(vys[j])
+                vx = float(vxs[j])
+                if not (3.0 <= x < W - 3.0):
+                    continue
+                val = int(255.0 * min(1.0, float(strgs[j]) * (0.82 + 0.30 * high)))
+                if val < 12:
+                    continue
+                width = max(1, int(widths[j]))
+                tip_x = int(round(x))
+                tip_y = int(round(y))
+                tail_x = int(round(x - vx / vy * ln))
+                tail_y = int(round(y - ln))
+                cv2.line(rain_mask, (tail_x, tail_y), (tip_x, tip_y),
+                         int(val * 0.52), width, cv2.LINE_AA)
+                short = min(10.0, ln)
+                cv2.line(rain_mask,
+                         (int(round(x - vx / vy * short)), int(round(y - short))),
+                         (tip_x, tip_y), val, width, cv2.LINE_AA)
+                cv2.circle(rain_mask, (tip_x, tip_y), 1, val, -1, cv2.LINE_AA)
+
+        # Layer 2: tiny upward splash particles at each impact point.
+        for f0 in range(max(0, fi - self.rain_splash_lookback), fi + 1):
+            bucket = self.rain_splash_buckets[f0]
+            if bucket is None:
+                continue
+            (t0s, x0s, vxs, vys, lifes, sizes, delays, strgs,
+             twfs, twps) = bucket
+            d = t - t0s - delays
+            act = (d > 0.0) & (d < lifes)
+            if not act.any():
+                continue
+            ids = np.flatnonzero(act)
+            for j in ids:
+                dj = float(d[j])
+                life = float(lifes[j])
+                u = dj / life
+                y = ground + float(vys[j]) * dj + 250.0 * dj * dj
+                if y > ground + 9.0:
+                    continue
+                x = float(x0s[j]) + float(vxs[j]) * dj
+                tw = 0.55 + 0.45 * math.sin(float(twfs[j]) * dj + float(twps[j]))
+                val = int(255.0 * max(0.0, (1.0 - u) ** 1.3) * float(strgs[j]) * tw)
+                if val < 7 or not (2.0 <= x < W - 2.0):
+                    continue
+                size = max(1, int(round(float(sizes[j]) * (1.0 - 0.45 * u))))
+                cv2.circle(splash_mask, (int(round(x)), int(round(y))), size,
+                           val, -1, cv2.LINE_AA)
+
+        # Layer 3: perspective concentric rings on the LED floor, plus dotted
+        # outer rings on the larger (especially beat-driven) ripples.
+        for f0 in range(max(0, fi - self.rain_ripple_lookback), fi + 1):
+            bucket = self.rain_ripple_buckets[f0]
+            if bucket is None:
+                continue
+            t0s, x0s, maxrs, lifes, phases, strgs = bucket
+            age = t - t0s
+            act = (age > 0.0) & (age < lifes)
+            if not act.any():
+                continue
+            for j in np.flatnonzero(act):
+                u = float(age[j] / lifes[j])
+                rx = float(maxrs[j]) * (1.0 - (1.0 - u) ** 2.0)
+                ry = max(1.0, rx * 0.29)
+                fade = float((1.0 - u) ** 1.25) * float(strgs[j])
+                val = int(max(5.0, 238.0 * fade))
+                cx, cy = int(round(float(x0s[j]))), int(round(ground))
+                rxi, ryi = max(1, int(round(rx))), max(1, int(round(ry)))
+                cv2.ellipse(ripple_mask, (cx, cy), (rxi, ryi), 0, 0, 360,
+                            int(val * 0.62), 1, cv2.LINE_AA)
+                if maxrs[j] > 75.0:
+                    cv2.ellipse(ripple_mask, (cx, cy), (rxi, ryi), 0, 0, 360,
+                                val, 2, cv2.LINE_AA)
+                    n_dots = max(18, min(56, int(rx / 7.0)))
+                    ang = (np.linspace(0.0, 2.0 * math.pi, n_dots, endpoint=False) +
+                           float(phases[j]) + 0.45 * u)
+                    for ax, ay in zip(cx + rx * 1.16 * np.cos(ang),
+                                      cy + ry * 1.16 * np.sin(ang)):
+                        cv2.circle(ripple_mask, (int(round(ax)), int(round(ay))),
+                                   1, val, -1, cv2.LINE_AA)
+
+        if rain_mask.any():
+            self.lib._add_mask(frame, rain_mask, 0, W, gain=0.78, white=0.42)
+            self.lib._add_glow_mask(frame, rain_mask, 0, W, gain=0.32, sigma=2.4,
+                                    white=0.14)
+        if splash_mask.any():
+            self.lib._add_mask(frame, splash_mask, 0, W, gain=0.86, white=0.60)
+            self.lib._add_glow_mask(frame, splash_mask, 0, W, gain=0.28, sigma=3.0,
+                                    white=0.18)
+        if ripple_mask.any():
+            self.lib._add_mask(frame, ripple_mask, 0, W, gain=0.86, white=0.48)
+            self.lib._add_glow_mask(frame, ripple_mask, 0, W, gain=0.37, sigma=3.7,
+                                    white=0.12)
+
+        # Low-frequency thunder: a brief global light pulse plus the bolt.
+        thunder = float(self.rain_thunder_env[fi])
+        if thunder > 0.012:
+            bolt_mask = np.zeros((H, W), np.uint8)
+            for ev_t, ev_st, path, branches in self.rain_thunder_events:
+                age = t - ev_t
+                if 0.0 <= age < 0.5:
+                    val = int(255.0 * min(1.0, ev_st * math.exp(
+                        -age / 0.105)))
+                    cv2.polylines(bolt_mask, [np.asarray(path, dtype=np.int32)],
+                                  False, val, 2, cv2.LINE_AA)
+                    for branch in branches:
+                        cv2.polylines(bolt_mask, [np.asarray(branch, dtype=np.int32)],
+                                      False, int(val * 0.72), 1, cv2.LINE_AA)
+            if bolt_mask.any():
+                self.lib._add_mask(frame, bolt_mask, 0, W, gain=0.90, white=0.72)
+                self.lib._add_glow_mask(frame, bolt_mask, 0, W, gain=0.62,
+                                        sigma=5.5, white=0.22)
+
+        # Bass -> overall light level; thunder adds a short bright flash.
+        gain = 0.93 + 0.12 * bass + 0.28 * thunder
+        if abs(gain - 1.0) > 0.002:
+            frame[:] = cv2.convertScaleAbs(frame, alpha=float(gain))
+
     def _draw_rhythm_falls(self, frame, t):
         fi = int(round(t * FPS))
         fi = max(0, min(self.n_frames - 1, fi))
@@ -985,6 +1328,8 @@ class LedSpectrumScene(SoloBase):
             self._draw_walkers(frame, t)
         if self.dense_v2:
             self._draw_dense_v2_sparks(frame, t)
+        if self.rainstorm:
+            self._draw_rainstorm(frame, f, t)
         if self.monochrome:
             grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             # A small contrast lift keeps the LED top edges legible on a
